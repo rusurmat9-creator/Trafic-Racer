@@ -1,0 +1,4078 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Трасса СНГ: Бишкек — Москва</title>
+  <style>
+    /* =========================================================================
+       1. BASE & THEME TOKENS (100% SELF-CONTAINED, ZERO EXTERNAL DEPENDENCIES)
+       ========================================================================= */
+    :root {
+      --bg-dark: #070b14;
+      --panel-bg: rgba(13, 20, 36, 0.88);
+      --panel-solid: #0f172a;
+      --panel-border: rgba(148, 163, 184, 0.2);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --emerald: #10b981;
+      --rose: #ef4444;
+      --sky: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, sans-serif;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .glass {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+    }
+
+    /* =========================================================================
+       2. TOP BAR (COMMON ACROSS MENU / MAP / GARAGE / FREE RIDE)
+       ========================================================================= */
+    #topBar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(251, 191, 36, 0.38);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .back-btn:hover {
+      background: rgba(245, 158, 11, 0.25);
+    }
+
+    .back-btn:active {
+      transform: scale(0.96);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #070b14;
+      font-weight: 900;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+    }
+
+    .brand-title {
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: 0.4px;
+      line-height: 1.1;
+    }
+
+    .brand-title span {
+      color: var(--amber-light);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wallet-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(2, 6, 23, 0.88);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--amber-light);
+    }
+
+    .coin-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fbbf24;
+      color: #070b14;
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: rgba(15, 23, 42, 0.9);
+      color: #e2e8f0;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       3. SCREEN 1: MAIN MENU (SHOWROOM + NAVIGATION BUTTONS)
+       ========================================================================= */
+    #mainMenuScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 72px 16px 20px;
+    }
+
+    .menu-hero-top {
+      pointer-events: auto;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 18px;
+    }
+
+    .menu-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .progress-track {
+      width: 125px;
+      height: 9px;
+      background: rgba(30, 41, 59, 0.95);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 12.5%;
+      background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
+      transition: width 0.35s ease;
+    }
+
+    .menu-bottom-dock {
+      pointer-events: auto;
+      max-width: 780px;
+      width: 100%;
+      margin: 0 auto;
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+    }
+
+    .menu-car-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .menu-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .menu-actions-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .menu-card-btn {
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 18px;
+      padding: 13px 15px;
+      text-align: left;
+      cursor: pointer;
+      color: #f8fafc;
+      background: rgba(15, 23, 42, 0.85);
+      transition: transform 0.13s ease, border-color 0.15s ease, background 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .menu-card-btn:hover {
+      border-color: rgba(251, 191, 36, 0.55);
+      background: rgba(30, 41, 59, 0.9);
+    }
+
+    .menu-card-btn:active {
+      transform: scale(0.97);
+    }
+
+    .menu-card-btn.resume-route {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #6ee7b7;
+      color: #052e16;
+      box-shadow: 0 10px 28px rgba(16, 185, 129, 0.35);
+    }
+
+    .menu-card-btn.resume-route:hover {
+      background: linear-gradient(135deg, #34d399, #10b981);
+    }
+
+    .menu-card-btn.primary-route {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: #fde68a;
+      color: #070b14;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.35);
+    }
+
+    .menu-card-btn.primary-route:hover {
+      background: linear-gradient(135deg, #fbbf24, #f97316);
+    }
+
+    .menu-btn-kicker {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    .menu-btn-title {
+      font-size: 15px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .menu-btn-sub {
+      font-size: 11px;
+      opacity: 0.88;
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       4. SCREEN 2: DEDICATED FULLSCREEN ROUTE MAP WINDOW (BISHKEK -> MOSCOW)
+       ========================================================================= */
+    #mapWindow {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 72px 14px 16px;
+    }
+
+    .map-legend-pill {
+      pointer-events: auto;
+      align-self: center;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .stage-card {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 740px;
+      margin: 0 auto;
+      border-radius: 22px;
+      padding: 16px 18px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+    }
+
+    .stage-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .tags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber-light);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .tag.sky {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--sky);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+
+    .tag.done {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .stage-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 900;
+    }
+
+    .stage-desc {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    .stage-metrics {
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 14px;
+      padding: 8px 12px;
+      text-align: right;
+      min-width: 118px;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .metric-reward {
+      font-size: 16px;
+      font-weight: 900;
+      color: #34d399;
+    }
+
+    .metric-limit {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fb7185;
+      margin-top: 2px;
+    }
+
+    .stage-footer {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .stage-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-emerald {
+      border: none;
+      border-radius: 14px;
+      padding: 11px 18px;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #052e16;
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.32);
+    }
+
+    .obj-text {
+      font-size: 12px;
+      color: #e2e8f0;
+      background: rgba(2, 6, 23, 0.68);
+      padding: 7px 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .btn-primary {
+      border: none;
+      border-radius: 14px;
+      padding: 11px 22px;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #070b14;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.35);
+      transition: transform 0.12s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary:disabled {
+      background: #334155;
+      color: #94a3b8;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    /* =========================================================================
+       5. GARAGE & FREE RIDE WINDOWS
+       ========================================================================= */
+    #garageWindow, #freerideWindow {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      overflow-y: auto;
+      background: rgba(7, 11, 20, 0.88);
+      backdrop-filter: blur(12px);
+      padding: 74px 14px 26px;
+    }
+
+    .garage-grid {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+
+    .panel {
+      border-radius: 22px;
+      padding: 16px;
+    }
+
+    .preview-box {
+      position: relative;
+      height: 175px;
+      margin: 12px 0;
+      border-radius: 16px;
+      background: radial-gradient(circle at 50% 65%, rgba(245, 158, 11, 0.24), rgba(2, 6, 23, 0.94) 72%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .color-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .color-dot.selected {
+      border: 3px solid #fbbf24;
+      transform: scale(1.12);
+    }
+
+    .car-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .car-card {
+      text-align: left;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(2, 6, 23, 0.78);
+      color: #f8fafc;
+      cursor: pointer;
+    }
+
+    .car-card.active {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .car-card-name {
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .car-card-sub {
+      font-size: 11px;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    .tuning-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .stat-main {
+      flex: 1;
+    }
+
+    .stat-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .stat-bar-bg {
+      height: 7px;
+      border-radius: 999px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #10b981);
+    }
+
+    .upg-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      background: #f59e0b;
+      color: #070b14;
+      white-space: nowrap;
+    }
+
+    .upg-btn:disabled {
+      background: #1e293b;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    .free-card {
+      max-width: 480px;
+      margin: 24px auto;
+      border-radius: 22px;
+      padding: 20px;
+    }
+
+    .time-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0 18px;
+    }
+
+    .time-btn {
+      padding: 12px 8px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(2, 6, 23, 0.78);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .time-btn.active {
+      border: 2px solid #f59e0b;
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    /* =========================================================================
+       6. RACE HUD & TOUCH CONTROLS
+       ========================================================================= */
+    #raceHud {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 14px;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-box {
+      border-radius: 16px;
+      padding: 8px 12px;
+    }
+
+    .hud-progress-wrap {
+      min-width: 170px;
+    }
+
+    .hud-row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .speed-sign {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #dc2626;
+      color: #070b14;
+      font-weight: 900;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-right-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-pause-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .banner-center {
+      align-self: center;
+      margin-top: 8px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      font-weight: 900;
+      font-size: 12px;
+      text-align: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .gai-alert {
+      background: rgba(127, 29, 29, 0.94);
+      border: 2px solid #fca5a5;
+      color: #ffffff;
+    }
+
+    .callout-pill {
+      background: #f59e0b;
+      color: #070b14;
+    }
+
+    .callout-fine {
+      background: #dc2626;
+      color: #ffffff;
+    }
+
+    .callout-good {
+      background: #10b981;
+      color: #070b14;
+    }
+
+    /* Non-intrusive live checkpoint arrival toast */
+    .checkpoint-toast {
+      align-self: center;
+      margin-top: 10px;
+      padding: 11px 18px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6, 78, 59, 0.92), rgba(15, 23, 42, 0.94));
+      border: 1.5px solid rgba(52, 211, 153, 0.75);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), 0 0 22px rgba(16, 185, 129, 0.25);
+      color: #f8fafc;
+      text-align: center;
+      max-width: 92vw;
+      opacity: 0;
+      transform: translateY(-18px) scale(0.96);
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .checkpoint-toast.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .cp-toast-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #6ee7b7;
+      letter-spacing: 0.3px;
+    }
+
+    .cp-toast-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .touch-cluster {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+    }
+
+    .touch-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.8);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .touch-btn:active {
+      background: rgba(245, 158, 11, 0.45);
+      border-color: #fbbf24;
+    }
+
+    .pedal-gas {
+      background: rgba(6, 78, 59, 0.88);
+      border-color: rgba(52, 211, 153, 0.55);
+      font-size: 12px;
+    }
+
+    .pedal-brake {
+      background: rgba(127, 29, 29, 0.88);
+      border-color: rgba(248, 113, 113, 0.55);
+      font-size: 11px;
+    }
+
+    .speedo-box {
+      border-radius: 20px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .speed-num {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .horn-btn {
+      pointer-events: auto;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    #sirenOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+      animation: sirenAnim 0.24s infinite alternate;
+    }
+
+    @keyframes sirenAnim {
+      from { background: rgba(239, 68, 68, 0.25); }
+      to { background: rgba(59, 130, 246, 0.25); }
+    }
+
+    /* =========================================================================
+       7. MODALS (PAUSE, RESULT, RESET)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(2, 6, 23, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 22px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .summary-table {
+      margin: 14px 0;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 13px;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin: 6px 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn-sec {
+      flex: 1;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 11px 14px;
+      background: rgba(30, 41, 59, 0.92);
+      color: #f8fafc;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+  .menu-actions-grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.menu-card-btn{align-items:center;text-align:center;border:2px solid rgba(251,191,36,.4);background:linear-gradient(180deg,#1e293b,#0b1220);border-radius:14px;padding:18px 8px}.menu-btn-title{font-size:14px;letter-spacing:.5px}.menu-card-btn.primary-route{box-shadow:0 0 24px rgba(245,158,11,.5)}
+  .stage-card{max-height:58vh;overflow-y:auto}.stage-card.min{padding:10px 14px}.stage-card.min .stage-desc,.stage-card.min .stage-metrics,.stage-card.min .obj-text,.stage-card.min .tags-row{display:none}.stage-card.min .stage-footer{margin-top:6px;padding-top:8px}.stage-card.min .stage-title{font-size:16px}
+  </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+  <!-- FULLSCREEN BACKGROUND / GAME CANVAS -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- SIREN PENALTY FLASH -->
+  <div id="sirenOverlay" class="hidden"></div>
+
+  <!-- TOP BAR -->
+  <header id="topBar" class="glass">
+    <div class="top-left">
+      <button id="backToMenuBtn" class="back-btn hidden" onclick="openWindow('menu')">← В главное меню</button>
+      <div id="brandBlock" class="brand">
+        <div class="brand-badge">СНГ</div>
+        <div>
+          <div class="brand-title">ТРАССА СНГ <span>2.5D</span></div>
+          <div id="topWindowSubtitle" class="brand-sub">Главное меню • Бишкек — Москва</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div class="wallet-pill">
+        <span class="coin-icon">₽</span>
+        <span id="topCoins">500</span>
+      </div>
+      <button id="muteBtn" class="icon-btn" onclick="toggleSound()" title="Звук">🔊</button>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       WINDOW 1: MAIN MENU (SHOWROOM + NAVIGATION TO SEPARATE WINDOWS)
+       ========================================================================= -->
+  <section id="mainMenuScreen">
+    <div class="menu-hero-top glass">
+      <div>
+        <div style="font-size:11px; font-weight:800; color:#fbbf24; text-transform:uppercase; letter-spacing:0.5px;">Карьера дальнобойного драйва</div>
+        <div style="font-size:15px; font-weight:900; margin-top:2px;">Путь: Бишкек → Москва</div>
+      </div>
+
+      <div class="menu-progress-wrap">
+        <span>Пройдено:</span>
+        <div class="progress-track">
+          <div id="menuProgressBar" class="progress-fill"></div>
+        </div>
+        <span id="menuProgressLabel" style="color:#fbbf24;">0 / 8</span>
+      </div>
+    </div>
+
+    <div class="menu-bottom-dock glass">
+      <div class="menu-car-strip">
+        <div>
+          <span style="font-size:11px; color:#94a3b8; font-weight:700;">Текущий автомобиль:</span>
+          <strong id="menuCarName" style="font-size:15px; color:#f8fafc; margin-left:6px;">ВАЗ-2107</strong>
+          <span id="menuCarSpeed" class="tag" style="margin-left:6px;">155 км/ч</span>
+        </div>
+        <div id="menuNextTarget" style="font-size:12px; color:#cbd5e1;">
+          Следующий этап: <strong style="color:#fbbf24;">Бишкек — Кордай</strong>
+        </div>
+      </div>
+
+      <div class="menu-actions-grid">
+        <button id="menuResumeBtn" class="menu-card-btn resume-route hidden" onclick="resumeSavedRun()">
+          <span class="menu-btn-kicker">СОХРАНЁННЫЙ ПРОГРЕСС</span>
+          <span class="menu-btn-title">▶ ПРОДОЛЖИТЬ ПУТЬ</span>
+          <span id="menuResumeSub" class="menu-btn-sub">Бишкек — Алматы • 1.2 км</span>
+        </button>
+
+        <button class="menu-card-btn primary-route" onclick="openWindow('map')">
+          <span class="menu-btn-kicker">ОТДЕЛЬНОЕ ОКНО • КАРЬЕРА</span>
+          <span class="menu-btn-title">🗺️ КАРТА МАРШРУТА</span>
+          <span class="menu-btn-sub">8 этапов от Бишкека до Москвы</span>
+        </button>
+
+        <button class="menu-card-btn" onclick="openWindow('garage')">
+          <span class="menu-btn-kicker">АВТОПАРК И ПОКРАСКА</span>
+          <span class="menu-btn-title">🔧 ГАРАЖ И ТЮНИНГ</span>
+          <span class="menu-btn-sub">6 авто и прокачка узлов</span>
+        </button>
+
+        <button class="menu-card-btn" onclick="openWindow('freeride')">
+          <span class="menu-btn-kicker">ФАРМ МОНЕТ БЕЗ ТАЙМЕРА</span>
+          <span class="menu-btn-title">🛣️ СВОБОДНЫЙ ЗАЕЗД</span>
+          <span class="menu-btn-sub">День, закат или ночь</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       WINDOW 2: DEDICATED FULLSCREEN MAP WINDOW (BISHKEK -> MOSCOW)
+       ========================================================================= -->
+  <section id="mapWindow" class="hidden">
+    <div class="map-legend-pill glass">
+      <span><i class="legend-dot" style="background:#10b981;"></i>Пройдено</span>
+      <span><i class="legend-dot" style="background:#f59e0b;"></i>Доступно</span>
+      <span><i class="legend-dot" style="background:#475569;"></i>Закрыто</span>
+      <span style="color:#fbbf24;">• Нажмите на точку маршрута</span>
+      <button id="mapToggleBtn" class="back-btn" style="padding:5px 10px;font-size:12px" onclick="toggleStageCard()">📋 Подробности</button>
+      <button id="oncomingBtn" class="back-btn" style="padding:5px 10px;font-size:12px" onclick="toggleOncoming()">↔ Встречка: ВЫКЛ</button>
+    </div>
+
+    <div id="stageCard" class="stage-card glass min">
+      <div class="stage-header">
+        <div>
+          <div class="tags-row">
+            <span id="mapStageBadge" class="tag">ЭТАП 1 ИЗ 8</span>
+            <span id="mapWeatherBadge" class="tag sky">День • Тянь-Шань</span>
+            <span id="mapDoneBadge" class="tag done hidden">✓ ПРОЙДЕН</span>
+            <span id="mapSavedBadge" class="tag done hidden">💾 ЕСТЬ СОХРАНЕНИЕ</span>
+          </div>
+          <h2 id="mapStageTitle" class="stage-title">Бишкек — Алматы</h2>
+          <p id="mapStageDesc" class="stage-desc">Выезд от площади Ала-Тоо к границе. Следите за знаками и постами ГАИ.</p>
+        </div>
+
+        <div class="stage-metrics">
+          <div class="metric-label">Награда этапа</div>
+          <div id="mapStageReward" class="metric-reward">+400 ₽</div>
+          <div id="mapStageLimit" class="metric-limit">Лимит ГАИ: 90 км/ч</div>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <div class="obj-text">
+          Условия: <strong id="mapStageGoal" style="color:#fbbf24;">2.5 км за 65 сек</strong> • Авто: <strong id="mapCarName">ВАЗ-2107</strong>
+        </div>
+        <div class="stage-btn-group">
+          <button id="mapResumeStageBtn" class="btn-emerald hidden" onclick="resumeSavedRun()">▶ ПРОДОЛЖИТЬ С 0.0 КМ</button>
+          <button id="startStageBtn" class="btn-primary" onclick="startCareerStage()">НАЧАТЬ ЭТАП ЗАНОВО →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       WINDOW 4: FREE RIDE
+       ========================================================================= -->
+  <section id="garageWindow" class="hidden"><div class="garage-grid">
+<div class="panel glass"><span id="garageTier" class="tag"></span><h2 id="garageCarTitle" class="stage-title"></h2><p id="garageCarNote" class="stage-desc"></p><div id="garageStatus" style="font-weight:900;margin-top:6px"></div>
+<div class="preview-box"><canvas id="previewCanvas"></canvas></div><div id="colorSwatches" class="color-row"></div>
+<button id="garageMainBtn" class="btn-primary" style="width:100%;margin-top:12px" onclick="onGarageMainAction()"></button></div>
+<div class="panel glass"><b>Автопарк</b><div id="carCardsList" class="car-cards"></div><div class="tuning-box"><b>Тюнинг</b><div id="tuningRows"></div></div>
+<button class="btn-sec" style="margin-top:12px;width:100%" onclick="openResetModal()">Сбросить прогресс</button></div></div></section>
+<section id="freerideWindow" class="hidden">
+    <div class="free-card glass">
+      <span class="tag sky">БЕСКОНЕЧНАЯ ТРАССА</span>
+      <h2 style="margin:10px 0 6px; font-size:22px; font-weight:900;">Свободный заезд</h2>
+      <p style="margin:0; font-size:13px; color:#cbd5e1; line-height:1.45;">
+        Копите монеты за крутые близкие обгоны (&gt;95 км/ч) и чистый проезд постов ГАИ без ограничения по времени.
+      </p>
+
+      <div class="time-grid">
+        <button id="tBtn-day" class="time-btn active" onclick="pickFreeTime('day')">☀️ День<br><span style="font-size:10px; color:#94a3b8;">Степь</span></button>
+        <button id="tBtn-sunset" class="time-btn" onclick="pickFreeTime('sunset')">🌅 Закат<br><span style="font-size:10px; color:#94a3b8;">Урал</span></button>
+        <button id="tBtn-night" class="time-btn" onclick="pickFreeTime('night')">🌙 Ночь<br><span style="font-size:10px; color:#94a3b8;">Москва</span></button>
+      </div>
+
+      <button class="btn-primary" style="width:100%;" onclick="startFreeRide()">ВЫЕХАТЬ НА ТРАССУ</button>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       WINDOW 5: IN-GAME RACE HUD
+       ========================================================================= -->
+  <div id="raceHud" class="hidden">
+    <div>
+      <div class="hud-top">
+        <div class="hud-box glass hud-progress-wrap">
+          <div class="hud-row-between" style="margin-bottom:5px;">
+            <span id="hudRoute">Бишкек → Кордай</span>
+            <span id="hudDistText" style="color:#fbbf24;">0.0 / 2.5 км</span>
+          </div>
+          <div class="progress-track" style="width:100%; height:7px;">
+            <div id="hudDistBar" class="progress-fill" style="width:0%;"></div>
+          </div>
+          <div style="font-size:11px; color:#cbd5e1; margin-top:6px;">
+            Обгоны: <strong id="hudOvertakes">0</strong> • Штрафы: <strong id="hudFines" style="color:#fb7185;">0</strong>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div class="hud-box glass" style="text-align:center;">
+            <div style="font-size:10px; color:#94a3b8; font-weight:800;">ВРЕМЯ</div>
+            <div id="hudTimer" style="font-size:18px; font-weight:900;">65.0</div>
+          </div>
+          <div id="hudLimitSign" class="speed-sign">90</div>
+        </div>
+
+        <div class="hud-right-group">
+          <div class="hud-box glass" style="text-align:right; border-color:rgba(251,191,36,0.35);">
+            <div style="font-size:10px; color:#94a3b8; font-weight:800;">МОНЕТЫ</div>
+            <div id="hudCoins" style="font-size:16px; font-weight:900; color:#fbbf24;">+0 ₽</div>
+          </div>
+          <button class="hud-pause-btn" onclick="togglePause()" title="Пауза">II</button>
+        </div>
+      </div>
+
+      <div id="missionBox" class="hud-box glass" style="align-self:flex-start;margin-top:8px;font-size:11px;font-weight:700;max-width:250px"></div>
+      <div id="gaiBanner" class="banner-center gai-alert hidden">
+        ВНИМАНИЕ! ПОСТ ГАИ ВПЕРЕДИ — СБРОСЬТЕ СКОРОСТЬ
+      </div>
+
+      <div id="calloutBanner" class="banner-center callout-pill hidden"></div>
+
+      <div id="checkpointToast" class="checkpoint-toast hidden">
+        <div id="cpToastTitle" class="cp-toast-title">🏁 ЧЕКПОИНТ: АЛМАТЫ</div>
+        <div id="cpToastSub" class="cp-toast-sub">Прогресс сохранён! +250 ₽</div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="touch-cluster">
+        <button id="touchLeft" class="touch-btn">◀</button>
+        <button id="touchRight" class="touch-btn">▶</button>
+      </div>
+
+      <div class="speedo-box glass">
+        <div style="text-align:center;">
+          <div id="hudSpeed" class="speed-num">0</div>
+          <div style="font-size:10px; color:#94a3b8; font-weight:800;">КМ/Ч</div>
+        </div>
+        <div style="width:1px; height:28px; background:rgba(148,163,184,0.25);"></div>
+        <div>
+          <div style="font-size:11px; font-weight:800; color:#fbbf24;">КПП <span id="hudGear">1</span></div>
+          <div id="hudCombo" style="font-size:12px; font-weight:900; color:#34d399;">x1</div>
+        </div>
+        <button class="horn-btn" onclick="flashLights()" title="Моргнуть фарами (Space)">⚡ СВЕТ</button>
+      </div>
+
+      <div class="touch-cluster">
+        <button id="touchBrake" class="touch-btn pedal-brake">ТОРМ</button>
+        <button id="touchGas" class="touch-btn pedal-gas">ГАЗ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="pauseModal" class="modal-backdrop hidden">
+    <div class="modal-card glass">
+      <h2 style="margin:0; font-size:22px; font-weight:900;">ПАУЗА</h2>
+      <p id="pauseProgressInfo" style="font-size:12px; color:#cbd5e1; margin:8px 0 14px;">
+        WASD / Стрелки — руль и педали, Пробел — моргнуть фарами трафику
+      </p>
+      <button class="btn-primary" style="width:100%; margin-bottom:8px;" onclick="togglePause()">ПРОДОЛЖИТЬ ЗАЕЗД</button>
+      <button id="saveAndExitBtn" class="btn-emerald" style="width:100%; margin-bottom:8px;" onclick="saveRunAndExitToMenu()">💾 СОХРАНИТЬ И ВЫЙТИ В МЕНЮ</button>
+      <div class="modal-actions">
+        <button class="btn-sec" onclick="restartRace()">ЗАНОВО</button>
+        <button class="btn-sec" onclick="exitRaceToMap()">НА КАРТУ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT MODAL -->
+  <div id="resultModal" class="modal-backdrop hidden">
+    <div class="modal-card glass">
+      <div id="resTag" class="tag">РЕЗУЛЬТАТ</div>
+      <h2 id="resTitle" style="margin:8px 0 4px; font-size:22px; font-weight:900;">Этап пройден!</h2>
+      <p id="resSub" style="margin:0; font-size:12px; color:#cbd5e1;"></p>
+
+      <div class="summary-table">
+        <div class="summary-line"><span style="color:#94a3b8;">Дистанция:</span><strong id="resDist">0.0 км</strong></div>
+        <div class="summary-line"><span style="color:#94a3b8;">Крутые обгоны:</span><strong id="resOvertakes" style="color:#fbbf24;">0</strong></div>
+        <div class="summary-line"><span style="color:#94a3b8;">Награда этапа:</span><strong id="resStageReward" style="color:#34d399;">+0 ₽</strong></div>
+        <div class="summary-line"><span style="color:#94a3b8;">Штрафы ГАИ:</span><strong id="resFines" style="color:#fb7185;">-0 ₽</strong></div>
+        <div class="summary-line" style="border-top:1px solid rgba(148,163,184,0.15); padding-top:6px;">
+          <span>Итого монет:</span><strong id="resTotal" style="color:#fbbf24; font-size:15px;">+0 ₽</strong>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-sec" onclick="restartRace()">ЕЩЁ РАЗ</button>
+        <button class="btn-primary" style="flex:1;" onclick="exitRaceToMap()">К КАРТЕ →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESET PROGRESS MODAL -->
+  <div id="resetModal" class="modal-backdrop hidden">
+    <div class="modal-card glass">
+      <h3 style="margin:0; font-size:19px; font-weight:900;">Сбросить весь прогресс?</h3>
+      <p style="font-size:12px; color:#cbd5e1; margin:8px 0 14px;">
+        Монеты, купленные машины, прокачка и открытые этапы маршрута до Москвы будут сброшены.
+      </p>
+      <div class="modal-actions">
+        <button class="btn-sec" onclick="closeResetModal()">Отмена</button>
+        <button class="btn-primary" style="flex:1; background:#dc2626; color:#fff; box-shadow:none;" onclick="confirmReset()">Сбросить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. DATA: CARS, COLORS & 8-STAGE ROUTE (ALA-TOO SQUARE -> RED SQUARE)
+       ========================================================================= */
+    const COLORS = [
+      { id: 'cherry', name: 'Баклажан', main: '#881337', dark: '#4c0519' },
+      { id: 'rosso', name: 'Rosso Corsa', main: '#dc2626', dark: '#7f1d1d' },
+      { id: 'white', name: 'Белый', main: '#f1f5f9', dark: '#cbd5e1' },
+      { id: 'black', name: 'Чёрный', main: '#1e293b', dark: '#070b14' },
+      { id: 'silver', name: 'Серебро', main: '#94a3b8', dark: '#475569' },
+      { id: 'blue', name: 'Синий', main: '#1d4ed8', dark: '#1e3a8a' },
+      { id: 'gold', name: 'Золото', main: '#d97706', dark: '#78350f' }
+    ];
+
+    const CARS = [
+      { id: 'vaz2107', name: 'ВАЗ-2107 «Семёрка»', tier: 'Классика СНГ', note: 'Задний привод • Прямоугольные фары и хром-решётка', price: 0, speed: 155, speedStep: 12, accel: 44, brake: 46, handle: 50, kind: 'vaz2107' },
+      { id: 'priora', name: 'Lada Priora', tier: 'Уличный стиль', note: 'Заниженный силуэт • Тонировка и каплевидная оптика', price: 1100, speed: 185, speedStep: 12, accel: 58, brake: 58, handle: 64, kind: 'priora' },
+      { id: 'camry35', name: 'Toyota Camry 3.5', tier: 'Трассовый крейсер', note: 'Широкий бизнес-седан V6 • Двойной выхлоп и LED', price: 2800, speed: 215, speedStep: 12, accel: 70, brake: 68, handle: 72, kind: 'camry35' },
+      { id: 'audiA4', name: 'Audi A4 V6 Quattro', tier: 'Полный привод', note: 'Решётка Singleframe • ДХО и спойлер Quattro', price: 5000, speed: 238, speedStep: 12, accel: 78, brake: 80, handle: 84, kind: 'audiA4' },
+      { id: 'bmwE60', name: 'BMW E60 5-Series', tier: 'Динамика', note: '«Ангельские глазки» • Ноздри и изгиб Хофмайстера', price: 7800, speed: 260, speedStep: 12, accel: 86, brake: 84, handle: 88, kind: 'bmwE60' },
+      { id: 'sClass', name: 'Mercedes S-Class W221', tier: 'Флагман', note: 'Лонг-кузов • Панорамная крыша и хромированный молдинг', price: 12000, speed: 285, speedStep: 11, accel: 92, brake: 92, handle: 90, kind: 'sClass' },
+      { id: 'gelik', name: 'Mercedes G-Class «Гелик»', tier: 'Легенда бездорожья', note: 'Квадратный кузов • Запаска на пятой двери • Круглые фары', price: 20000, speed: 245, speedStep: 12, accel: 74, brake: 78, handle: 66, kind: 'gelik' },
+      { id: 'testarossa', name: 'Ferrari Testarossa', tier: 'Финальный суперкар • Маранелло', note: 'Сток 300 км/ч (до 340 км/ч) • Боковые жабры, V12 под стеклом и 4 выхлопа', price: 45000, speed: 300, speedStep: 10, accel: 98, brake: 97, handle: 98, kind: 'testarossa' }
+    ];
+
+    const STAGES = [
+      {
+        id: 1, from: 'Бишкек (пл. Ала-Тоо)', to: 'Кордай / Алматы', title: 'Бишкек — Алматы',
+        desc: 'Старт от площади Ала-Тоо, проезд границы и выход на трассу к Алматы вдоль гор Тянь-Шаня.',
+        theme: 'mountains', tod: 'day', weather: 'День • Тянь-Шань',
+        dist: 2.5, time: 65, reqOvertakes: 0, noFines: false, limit: 90, reward: 400, density: 0.55,
+        pos: [0.87, 0.77], pinLabel: 'БИШКЕК',
+        checkpoints: [
+          { ratio: 0.28, name: 'ТАМОЖНЯ КОРДАЙ (КГ / КЗ)', kind: 'customs', bonus: 150 },
+          { ratio: 0.56, name: 'ПЕРЕВАЛ КОРДАЙ', kind: 'overpass', bonus: 180 },
+          { ratio: 0.82, name: 'КАСКЕЛЕН — ПОСТ ДПС', kind: 'overpass', bonus: 220 },
+          { ratio: 1.00, name: 'ВЪЕЗД В АЛМАТЫ', kind: 'portal', bonus: 250 }
+        ]
+      },
+      {
+        id: 2, from: 'Алматы', to: 'Балхаш', title: 'Алматы — Балхаш',
+        desc: 'Длинный перегон вдоль озера Балхаш. Наберите минимум 6 близких обгонов в потоке.',
+        theme: 'steppe', tod: 'day', weather: 'День • Прибалхашье',
+        dist: 3.2, time: 72, reqOvertakes: 6, noFines: false, limit: 100, reward: 650, density: 0.65,
+        pos: [0.78, 0.64], pinLabel: 'Алматы',
+        checkpoints: [
+          { ratio: 0.25, name: 'КАПШАГАЙ — МОСТ ЧЕРЕЗ ИЛИ', kind: 'overpass', bonus: 200 },
+          { ratio: 0.52, name: 'САРЫОЗЕК — ЭСТАКАДА', kind: 'overpass', bonus: 240 },
+          { ratio: 0.78, name: 'БЕРЕГ ОЗЕРА БАЛХАШ', kind: 'portal', bonus: 280 },
+          { ratio: 1.00, name: 'ВЪЕЗД В БАЛХАШ', kind: 'portal', bonus: 320 }
+        ]
+      },
+      {
+        id: 3, from: 'Балхаш', to: 'Астана', title: 'Балхаш — Астана',
+        desc: 'Скоростная степная магистраль к столице Казахстана. Осторожно: работают радары ГАИ.',
+        theme: 'steppe', tod: 'sunset', weather: 'Закат • Степи',
+        dist: 3.8, time: 78, reqOvertakes: 8, noFines: false, limit: 110, reward: 950, density: 0.72,
+        pos: [0.66, 0.51], pinLabel: 'Балхаш',
+        checkpoints: [
+          { ratio: 0.26, name: 'АКСУ-АЮЛЫ — РАЗВЯЗКА', kind: 'overpass', bonus: 280 },
+          { ratio: 0.54, name: 'КАРАГАНДА — ОБЪЕЗДНАЯ', kind: 'portal', bonus: 340 },
+          { ratio: 0.80, name: 'ТЕМИРТАУ — ЭСТАКАДА', kind: 'overpass', bonus: 380 },
+          { ratio: 1.00, name: 'МОСТ ЧЕРЕЗ ИШИМ — АСТАНА', kind: 'portal', bonus: 450 }
+        ]
+      },
+      {
+        id: 4, from: 'Астана', to: 'Челябинск', title: 'Астана — Челябинск',
+        desc: 'Северный коридор через Костанай к границе с Уралом. Плотный поток фур и газелей.',
+        theme: 'steppe', tod: 'day', weather: 'День • Северный тракт',
+        dist: 4.2, time: 84, reqOvertakes: 10, noFines: false, limit: 100, reward: 1300, density: 0.78,
+        pos: [0.54, 0.43], pinLabel: 'Астана',
+        checkpoints: [
+          { ratio: 0.25, name: 'АТБАСАР — ПУТЕПРОВОД', kind: 'overpass', bonus: 360 },
+          { ratio: 0.52, name: 'КОСТАНАЙ — МОСТ ТОБОЛ', kind: 'portal', bonus: 420 },
+          { ratio: 0.78, name: 'ГРАНИЦА РФ — ТРОИЦК', kind: 'customs', bonus: 500 },
+          { ratio: 1.00, name: 'ВЪЕЗД В ЧЕЛЯБИНСК', kind: 'portal', bonus: 550 }
+        ]
+      },
+      {
+        id: 5, from: 'Челябинск', to: 'Уфа', title: 'Челябинск — Уфа (Урал)',
+        desc: 'Уральский хребет. Усиленные патрули ДПС: пройдите участок БЕЗ единого штрафа!',
+        theme: 'mountains', tod: 'sunset', weather: 'Закат • Урал',
+        dist: 4.5, time: 90, reqOvertakes: 8, noFines: true, limit: 90, reward: 1700, density: 0.82,
+        pos: [0.43, 0.39], pinLabel: 'Челябинск',
+        checkpoints: [
+          { ratio: 0.25, name: 'МИАСС — УРАЛЬСКИЙ ХРЕБЕТ', kind: 'overpass', bonus: 480 },
+          { ratio: 0.52, name: 'ЗЛАТОУСТ — ПЕРЕВАЛ УРЕНГА', kind: 'overpass', bonus: 540 },
+          { ratio: 0.78, name: 'СИМ — ГОРНЫЙ МОСТ', kind: 'overpass', bonus: 620 },
+          { ratio: 1.00, name: 'ЭСТАКАДА УФА', kind: 'portal', bonus: 700 }
+        ]
+      },
+      {
+        id: 6, from: 'Уфа', to: 'Казань', title: 'Уфа — Казань',
+        desc: 'Трасса М-7 в сторону Поволжья. Совершите 14 крутых обгонов на скорости выше 95 км/ч.',
+        theme: 'steppe', tod: 'day', weather: 'День • Поволжье',
+        dist: 5.0, time: 92, reqOvertakes: 14, noFines: false, limit: 110, reward: 2200, density: 0.88,
+        pos: [0.32, 0.33], pinLabel: 'Уфа',
+        checkpoints: [
+          { ratio: 0.25, name: 'ДЮРТЮЛИ — МОСТ БЕЛАЯ', kind: 'overpass', bonus: 650 },
+          { ratio: 0.52, name: 'НАБЕРЕЖНЫЕ ЧЕЛНЫ — КАМА', kind: 'portal', bonus: 750 },
+          { ratio: 0.78, name: 'МАМАДЫШ — МОСТ ВЯТКА', kind: 'overpass', bonus: 850 },
+          { ratio: 1.00, name: 'МОСТ ЧЕРЕЗ ВОЛГУ — КАЗАНЬ', kind: 'portal', bonus: 950 }
+        ]
+      },
+      {
+        id: 7, from: 'Казань', to: 'Нижний Новгород', title: 'Казань — Н. Новгород',
+        desc: 'Ночной участок средней полосы перед финальным рывком к столичной области.',
+        theme: 'city', tod: 'night', weather: 'Ночь • Средняя полоса',
+        dist: 5.5, time: 95, reqOvertakes: 15, noFines: false, limit: 110, reward: 2800, density: 0.94,
+        pos: [0.22, 0.27], pinLabel: 'Казань',
+        checkpoints: [
+          { ratio: 0.25, name: 'ЧЕБОКСАРЫ — ТРАССА М-7', kind: 'overpass', bonus: 850 },
+          { ratio: 0.52, name: 'ВОРОТЫНЕЦ — ПУТЕПРОВОД', kind: 'overpass', bonus: 950 },
+          { ratio: 0.78, name: 'КСТОВО — ПРОМЗОНА', kind: 'overpass', bonus: 1050 },
+          { ratio: 1.00, name: 'МОСТ ЧЕРЕЗ ОКУ — Н. НОВГОРОД', kind: 'portal', bonus: 1200 }
+        ]
+      },
+      {
+        id: 8, from: 'Нижний Новгород', to: 'Москва (Красная пл.)', title: 'Финиш: Москва',
+        desc: 'Решающий этап до Красной площади! 6.2 км ночного трафика и минимум 18 обгонов.',
+        theme: 'city', tod: 'night', weather: 'Ночь • Подъезд к Москве',
+        dist: 6.2, time: 105, reqOvertakes: 18, noFines: false, limit: 100, reward: 5000, density: 1.0,
+        pos: [0.12, 0.20], pinLabel: 'МОСКВА',
+        checkpoints: [
+          { ratio: 0.25, name: 'ВЛАДИМИР — ЗОЛОТЫЕ ВОРОТА', kind: 'portal', bonus: 1200 },
+          { ratio: 0.52, name: 'ПОКРОВ — ЭСТАКАДА М-7', kind: 'overpass', bonus: 1400 },
+          { ratio: 0.78, name: 'БАЛАШИХА — ПОДЪЕЗД К СТОЛИЦЕ', kind: 'overpass', bonus: 1600 },
+          { ratio: 1.00, name: 'МКАД — МОСКВА (ФИНИШ)', kind: 'portal', bonus: 2500 }
+        ]
+      }
+    ];
+    const MISSION_POOL = [
+  { t: n => `Обгони ${n} машин`, n: [6, 10, 16], get: r => r.overtakes },
+  { t: n => `Держи 120+ км/ч ${n} сек`, n: [10, 20, 35], get: r => r.fastTime },
+  { t: n => `Чисто проедь ${n} пост(а) ГАИ`, n: [1, 2, 3], get: r => r.cleanPosts },
+  { t: n => `Комбо x${n}`, n: [3, 4, 6], get: r => r.maxCombo },
+  { t: n => `Разгонись до ${n} км/ч`, n: [130, 170, 220], get: r => r.topSpeed }
+];
+const SAVE_KEY = 'cis_racer_save_v5';
+
+    function defaultSave() {
+      const colors = {};
+      const upgrades = {};
+      CARS.forEach(c => {
+        colors[c.id] = c.id === 'vaz2107' ? 'cherry' : (c.id === 'testarossa' ? 'rosso' : (c.id === 'sClass' ? 'black' : 'white'));
+        upgrades[c.id] = { speed: 1, accel: 1, brake: 1, handle: 1 };
+      });
+      return {
+        coins: 500,
+        owned: ['vaz2107'],
+        selectedCar: 'vaz2107',
+        colors,
+        upgrades,
+        unlockedStage: 1,
+        completedStages: [],
+        activeRun: null // { stageId, dist, timer, coins, overtakes, fines, fineCoins, combo, passedCheckpoints }
+      };
+    }
+
+    let save = defaultSave();
+
+    function loadSaveData() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          save = { ...defaultSave(), ...parsed };
+        }
+      } catch (err) {
+        save = defaultSave();
+      }
+      syncTopCoins();
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+      } catch (err) {}
+      syncTopCoins();
+    }
+
+    function syncTopCoins() {
+      document.getElementById('topCoins').textContent = save.coins.toLocaleString('ru-RU');
+    }
+
+    /* =========================================================================
+       2. WEB AUDIO ENGINE (SELF-CONTAINED SYNTHESIZER)
+       ========================================================================= */
+    const AudioEngine = {
+      ctx: null,
+      muted: false,
+      osc: null,
+      gain: null,
+
+      ensure() {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          return;
+        }
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          this.ctx = new Ctx();
+          this.osc = this.ctx.createOscillator();
+          this.gain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 230;
+          this.osc.type = 'sawtooth';
+          this.osc.frequency.value = 45;
+          this.gain.gain.value = 0;
+          this.osc.connect(filter);
+          filter.connect(this.gain);
+          this.gain.connect(this.ctx.destination);
+          this.osc.start();
+        } catch (e) {}
+      },
+
+      updateEngine(speed, active) {
+        if (!this.ctx || !this.osc || !this.gain) return;
+        try {
+          if (this.muted || !active) {
+            this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+            return;
+          }
+          const f = 44 + (speed / 290) * 90 + ((speed % 50) / 50) * 24;
+          this.osc.frequency.setTargetAtTime(f, this.ctx.currentTime, 0.05);
+          this.gain.gain.setTargetAtTime(0.035, this.ctx.currentTime, 0.08);
+        } catch (e) {}
+      },
+
+      beep(freq, type, dur, vol, delay = 0) {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        try {
+          const t = this.ctx.currentTime + delay;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g);
+          g.connect(this.ctx.destination);
+          o.start(t);
+          o.stop(t + dur);
+        } catch (e) {}
+      },
+
+      overtake() {
+        this.beep(340, 'triangle', 0.14, 0.12, 0);
+        this.beep(580, 'sine', 0.16, 0.1, 0.05);
+      },
+
+      signalTick() {
+        this.beep(820, 'square', 0.025, 0.03, 0);
+      },
+
+      coin() {
+        this.beep(900, 'sine', 0.09, 0.11, 0);
+        this.beep(1350, 'sine', 0.16, 0.11, 0.06);
+      },
+
+      radar() {
+        this.beep(1550, 'square', 0.06, 0.055, 0);
+      },
+
+      siren() {
+        this.beep(660, 'sawtooth', 0.2, 0.13, 0);
+        this.beep(940, 'sawtooth', 0.2, 0.13, 0.2);
+      },
+
+      horn() {
+        this.beep(390, 'sawtooth', 0.15, 0.11, 0);
+        this.beep(485, 'sawtooth', 0.15, 0.11, 0);
+      },
+
+      crash() {
+        this.beep(105, 'sawtooth', 0.35, 0.2, 0);
+        this.beep(62, 'square', 0.4, 0.18, 0.04);
+      },
+
+      win() {
+        this.beep(523, 'triangle', 0.14, 0.14, 0);
+        this.beep(659, 'triangle', 0.14, 0.14, 0.12);
+        this.beep(784, 'triangle', 0.14, 0.14, 0.24);
+        this.beep(1046, 'triangle', 0.32, 0.16, 0.36);
+      }
+    };
+
+    function toggleSound() {
+      AudioEngine.ensure();
+      AudioEngine.muted = !AudioEngine.muted;
+      document.getElementById('muteBtn').textContent = AudioEngine.muted ? '🔇' : '🔊';
+    }
+
+    /* =========================================================================
+       3. WINDOW MANAGER: MAIN MENU vs SEPARATE MAP / GARAGE / FREE RIDE
+       ========================================================================= */
+    let activeWindow = 'menu'; // 'menu' | 'map' | 'garage' | 'freeride' | 'race'
+    let selectedStageIdx = 0;
+    let garageCarId = 'vaz2107';
+    let freeTod = 'day';
+    let uiClock = 0;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function fitCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (activeWindow === 'garage') drawGaragePreview();
+    }
+    window.addEventListener('resize', fitCanvas);
+
+    function openWindow(win) {
+      AudioEngine.ensure();
+      activeWindow = win;
+
+      document.getElementById('mainMenuScreen').classList.toggle('hidden', win !== 'menu');
+      document.getElementById('mapWindow').classList.toggle('hidden', win !== 'map');
+      document.getElementById('garageWindow').classList.toggle('hidden', win !== 'garage');
+      document.getElementById('freerideWindow').classList.toggle('hidden', win !== 'freeride');
+      document.getElementById('raceHud').classList.toggle('hidden', win !== 'race');
+
+      document.getElementById('topBar').classList.toggle('hidden', win === 'race');
+      document.getElementById('backToMenuBtn').classList.toggle('hidden', win === 'menu');
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('resultModal').classList.add('hidden');
+      document.getElementById('sirenOverlay').classList.add('hidden');
+
+      const subMap = {
+        menu: 'Главное меню • Бишкек — Москва',
+        map: 'Карта маршрута • Площадь Ала-Тоо → Красная площадь',
+        garage: 'Гараж и тюнинг • Автопарк СНГ',
+        freeride: 'Свободный заезд • Без таймера'
+      };
+      if (subMap[win]) {
+        document.getElementById('topWindowSubtitle').textContent = subMap[win];
+      }
+
+      if (win !== 'race') AudioEngine.updateEngine(0, false);
+      if (win === 'menu') refreshMainMenuUI();
+      if (win === 'map') refreshMapUI();
+      if (win === 'garage') {
+        garageCarId = save.selectedCar;
+        refreshGarageUI();
+      }
+    }
+
+    function refreshMainMenuUI() {
+      const car = CARS.find(c => c.id === save.selectedCar) || CARS[0];
+      const st = getStats(car.id);
+      const doneCount = save.completedStages.length;
+      const pct = Math.max(8, (doneCount / STAGES.length) * 100);
+
+      document.getElementById('menuProgressBar').style.width = pct + '%';
+      document.getElementById('menuProgressLabel').textContent = `${doneCount} / ${STAGES.length}`;
+      document.getElementById('menuCarName').textContent = car.name;
+      document.getElementById('menuCarSpeed').textContent = `${st.maxSpeed} км/ч`;
+
+      const resumeBtn = document.getElementById('menuResumeBtn');
+      if (save.activeRun) {
+        const savedStage = STAGES.find(s => s.id === save.activeRun.stageId) || STAGES[0];
+        resumeBtn.classList.remove('hidden');
+        document.getElementById('menuResumeSub').textContent =
+          `${savedStage.title} • ${save.activeRun.dist.toFixed(1)} / ${savedStage.dist.toFixed(1)} км`;
+      } else {
+        resumeBtn.classList.add('hidden');
+      }
+
+      const nextStage = STAGES[Math.min(STAGES.length - 1, save.unlockedStage - 1)];
+      document.getElementById('menuNextTarget').innerHTML =
+        doneCount >= STAGES.length
+          ? `Статус: <strong style="color:#34d399;">Маршрут до Москвы пройден!</strong>`
+          : `Следующий этап: <strong style="color:#fbbf24;">${nextStage.title}</strong>`;
+    }
+
+    // Background showroom scene on Main Menu (NOT the map!)
+    function drawMainMenuShowroom(dt) {
+      uiClock += dt;
+      const w = canvas.width;
+      const h = canvas.height;
+      const horY = h * 0.44;
+
+      // Evening twilight sky over highway
+      const sky = ctx.createLinearGradient(0, 0, 0, horY);
+      sky.addColorStop(0, '#070b14');
+      sky.addColorStop(0.55, '#172554');
+      sky.addColorStop(1, '#92400e');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, horY);
+
+      // Distant mountain silhouette
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(0, horY);
+      ctx.lineTo(w * 0.18, horY - 75);
+      ctx.lineTo(w * 0.42, horY - 40);
+      ctx.lineTo(w * 0.68, horY - 88);
+      ctx.lineTo(w * 0.88, horY - 52);
+      ctx.lineTo(w, horY); ctx.closePath(); ctx.fill();
+      // Spotlight under player's selected car (3/4 angled showcase view)
+      const cx = w * 0.5;
+      const carY = h * 0.63 + Math.sin(uiClock * 3) * 2.5;
+      const glow = ctx.createRadialGradient(cx, carY - 12, 10, cx, carY - 12, 185);
+      glow.addColorStop(0, 'rgba(245, 158, 11, 0.34)');
+      glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(cx - 200, carY - 150, 400, 220);
+
+      const pCar = CARS.find(c => c.id === save.selectedCar) || CARS[0];
+      const pCol = COLORS.find(c => c.id === save.colors[pCar.id]) || COLORS[0];
+      if (ensure3D()) {
+        const sw = Math.min(600, canvas.width * 0.95), sh = sw * 0.625;
+        const col3 = COLORS.find(c => c.id === save.colors[save.selectedCar]) || COLORS[0];
+        renderShow((CARS.find(c => c.id === save.selectedCar) || CARS[0]).kind, col3.main);
+        ctx.drawImage(showR.domElement, cx - sw / 2, canvas.height * 0.43 - sh / 2, sw, sh);
+        return;
+      }
+      drawPlatform(ctx, cx, carY, 1.55);
+      renderPrototypeCar(ctx, cx, carY, 1.55, pCol, pCar.kind, Math.sin(uiClock * 1.4) * 0.03, false, true, true);
+    }
+
+    /* =========================================================================
+       4. SEPARATE MAP WINDOW LOGIC & STYLIZED CIS ROUTE RENDERING
+       ========================================================================= */
+    function toggleStageCard() {
+      const m = document.getElementById('stageCard').classList.toggle('min');
+      document.getElementById('mapToggleBtn').textContent = m ? '📋 Подробности' : '🗺 Вся карта';
+    }
+
+    function refreshMapUI() {
+      const st = STAGES[selectedStageIdx];
+      const unlocked = st.id <= save.unlockedStage;
+      const done = save.completedStages.includes(st.id);
+      const hasSavedHere = save.activeRun && save.activeRun.stageId === st.id;
+
+      document.getElementById('mapStageBadge').textContent = `ЭТАП ${st.id} ИЗ ${STAGES.length}`;
+      document.getElementById('mapWeatherBadge').textContent = st.weather;
+      document.getElementById('mapDoneBadge').classList.toggle('hidden', !done);
+      document.getElementById('mapSavedBadge').classList.toggle('hidden', !hasSavedHere);
+      document.getElementById('mapStageTitle').textContent = st.title;
+      document.getElementById('mapStageDesc').textContent = st.desc;
+      document.getElementById('mapStageReward').textContent = `+${st.reward} ₽`;
+      document.getElementById('mapStageLimit').textContent = `Лимит ГАИ: ${st.limit} км/ч`;
+
+      const goalParts = [`${st.dist.toFixed(1)} км за ${st.time} сек`];
+      if (st.reqOvertakes > 0) goalParts.push(`${st.reqOvertakes} обгонов`);
+      if (st.noFines) goalParts.push('без штрафов ГАИ');
+      document.getElementById('mapStageGoal').textContent = goalParts.join(' • ');
+
+      const car = CARS.find(c => c.id === save.selectedCar) || CARS[0];
+      document.getElementById('mapCarName').textContent = car.name;
+
+      const resumeStageBtn = document.getElementById('mapResumeStageBtn');
+      if (hasSavedHere) {
+        resumeStageBtn.classList.remove('hidden');
+        resumeStageBtn.textContent = `▶ ПРОДОЛЖИТЬ С ${save.activeRun.dist.toFixed(1)} КМ`;
+      } else {
+        resumeStageBtn.classList.add('hidden');
+      }
+
+      const btn = document.getElementById('startStageBtn');
+      btn.disabled = !unlocked;
+      btn.textContent = !unlocked ? '🔒 ЭТАП ЗАКРЫТ' : (hasSavedHere ? 'НАЧАТЬ ЗАНОВО →' : (done ? 'ПРОЕХАТЬ СНОВА →' : 'ВЫЕХАТЬ НА ЭТАП →'));
+    }
+
+    canvas.addEventListener('click', (e) => {
+      if (activeWindow !== 'map') return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      STAGES.forEach((st, idx) => {
+        const px = st.pos[0] * canvas.width;
+        const py = st.pos[1] * canvas.height;
+        if (Math.hypot(x - px, y - py) < 36) {
+          selectedStageIdx = idx;
+          AudioEngine.beep(640, 'sine', 0.07, 0.07);
+          refreshMapUI();
+        }
+      });
+    });
+
+    function drawMapCanvas(dt) {
+      uiClock += dt;
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Stylized cartographic background
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#091122');
+      grad.addColorStop(0.5, '#11223a');
+      grad.addColorStop(1, '#19293d');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Topographic grid lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 64) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = 0; gy < h; gy += 64) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+
+      // Stylized terrain blobs (Tian Shan mountains, Balkhash lake, Ural ridge)
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.beginPath();
+      ctx.ellipse(w * 0.75, h * 0.58, 42, 16, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = '800 12px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.24)';
+      ctx.textAlign = 'center';
+      ctx.fillText('КЫРГЫЗСТАН • ТЯНЬ-ШАНЬ', w * 0.85, h * 0.86);
+      ctx.fillText('КАЗАХСТАН • СТЕПИ', w * 0.66, h * 0.58);
+      ctx.fillText('УРАЛЬСКИЙ ХРЕБЕТ', w * 0.44, h * 0.32);
+      ctx.fillText('ПОВОЛЖЬЕ И ЦЕНТР РОССИИ', w * 0.22, h * 0.14);
+
+      // Stylized asphalt highway connecting Ala-Too Square to Red Square
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Road outer border
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 12;
+      ctx.beginPath();
+      STAGES.forEach((st, i) => {
+        const px = st.pos[0] * w;
+        const py = st.pos[1] * h;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      // Road asphalt body
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+
+      // Unlocked progress dashed highway center line
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([10, 8]);
+      ctx.lineDashOffset = -uiClock * 22;
+      ctx.beginPath();
+      STAGES.forEach((st, i) => {
+        if (st.id <= save.unlockedStage) {
+          const px = st.pos[0] * w;
+          const py = st.pos[1] * h;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // Waypoint pins
+      STAGES.forEach((st, idx) => {
+        const px = st.pos[0] * w;
+        const py = st.pos[1] * h;
+        const isSel = idx === selectedStageIdx;
+        const isDone = save.completedStages.includes(st.id);
+        const isOpen = st.id <= save.unlockedStage;
+
+        if (isSel) {
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.26)';
+          ctx.beginPath();
+          ctx.arc(px, py, 21 + Math.sin(uiClock * 5) * 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(px, py, isSel ? 14 : 11, 0, Math.PI * 2);
+        ctx.fillStyle = isDone ? '#10b981' : (isOpen ? '#f59e0b' : '#475569');
+        ctx.fill();
+        ctx.lineWidth = isSel ? 3 : 2;
+        ctx.strokeStyle = isSel ? '#ffffff' : '#070b14';
+        ctx.stroke();
+
+        ctx.fillStyle = isOpen ? '#070b14' : '#e2e8f0';
+        ctx.font = '900 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(st.id), px, py);
+
+        // City / Landmark tag
+        const label = idx === 0
+          ? 'БИШКЕК (ПЛ. АЛА-ТОО)'
+          : (idx === STAGES.length - 1 ? 'МОСКВА (КРАСНАЯ ПЛ.)' : st.pinLabel);
+        ctx.font = '800 11px system-ui, sans-serif';
+        const tw = ctx.measureText(label).width;
+        const ly = py - 24;
+        ctx.fillStyle = isSel ? '#f59e0b' : 'rgba(13, 20, 36, 0.92)';
+        roundRectPath(ctx, px - tw / 2 - 7, ly - 9, tw + 14, 18, 7);
+        ctx.fill();
+        ctx.fillStyle = isSel ? '#070b14' : '#f8fafc';
+        ctx.fillText(label, px, ly);
+      });
+    }
+
+    /* =========================================================================
+       5. GARAGE & TUNING WINDOW
+       ========================================================================= */
+    function getStats(carId) {
+      const car = CARS.find(c => c.id === carId) || CARS[0];
+      const u = save.upgrades[carId] || { speed: 1, accel: 1, brake: 1, handle: 1 };
+      const step = car.speedStep || 12;
+      return {
+        maxSpeed: Math.round(car.speed + (u.speed - 1) * step),
+        accel: Math.min(100, car.accel + (u.accel - 1) * 7),
+        brake: Math.min(100, car.brake + (u.brake - 1) * 7),
+        handle: Math.min(100, car.handle + (u.handle - 1) * 7)
+      };
+    }
+
+    function refreshGarageUI() {
+      const car = CARS.find(c => c.id === garageCarId) || CARS[0];
+      const owned = save.owned.includes(car.id);
+      const selected = save.selectedCar === car.id;
+
+      document.getElementById('garageTier').textContent = car.tier;
+      document.getElementById('garageCarTitle').textContent = car.name;
+      document.getElementById('garageCarNote').textContent = car.note;
+      document.getElementById('garageStatus').textContent = selected ? '✓ Выбрана' : (owned ? 'В гараже' : `${car.price.toLocaleString('ru-RU')} ₽`);
+      document.getElementById('garageStatus').style.color = owned ? '#34d399' : '#fbbf24';
+
+      const cardsWrap = document.getElementById('carCardsList');
+      cardsWrap.innerHTML = '';
+      CARS.forEach(c => {
+        const isOwn = save.owned.includes(c.id);
+        const btn = document.createElement('button');
+        btn.className = 'car-card' + (c.id === garageCarId ? ' active' : '');
+        btn.onclick = () => { garageCarId = c.id; refreshGarageUI(); };
+        btn.innerHTML = `
+          <div class="car-card-name">${c.name}</div>
+          <div class="car-card-sub" style="color:${isOwn ? '#34d399' : '#fbbf24'};">
+            ${save.selectedCar === c.id ? '✓ Активна' : (isOwn ? 'Куплено' : c.price.toLocaleString('ru-RU') + ' ₽')}
+          </div>
+        `;
+        cardsWrap.appendChild(btn);
+      });
+
+      const swatches = document.getElementById('colorSwatches');
+      swatches.innerHTML = '';
+      const curCol = save.colors[car.id] || 'white';
+      COLORS.forEach(col => {
+        const dot = document.createElement('button');
+        dot.className = 'color-dot' + (curCol === col.id ? ' selected' : '');
+        dot.style.backgroundColor = col.main;
+        dot.title = col.name;
+        dot.onclick = () => {
+          save.colors[car.id] = col.id;
+          saveData();
+          refreshGarageUI();
+        };
+        swatches.appendChild(dot);
+      });
+
+      const u = save.upgrades[car.id];
+      const st = getStats(car.id);
+      const defs = [
+        { k: 'speed', label: 'Макс. скорость', val: `${st.maxSpeed} км/ч`, pct: Math.min(100, (st.maxSpeed / 345) * 100), lvl: u.speed },
+        { k: 'accel', label: 'Разгон', val: `${st.accel}%`, pct: st.accel, lvl: u.accel },
+        { k: 'brake', label: 'Тормоза', val: `${st.brake}%`, pct: st.brake, lvl: u.brake },
+        { k: 'handle', label: 'Управляемость', val: `${st.handle}%`, pct: st.handle, lvl: u.handle }
+      ];
+
+      const rows = document.getElementById('tuningRows');
+      rows.innerHTML = '';
+      defs.forEach(d => {
+        const cost = d.lvl * 220 + CARS.indexOf(car) * 140;
+        const canBuy = owned && d.lvl < 5 && save.coins >= cost;
+        const div = document.createElement('div');
+        div.className = 'stat-row';
+        div.innerHTML = `
+          <div class="stat-main">
+            <div class="stat-top"><span>${d.label} (Ур.${d.lvl})</span><strong>${d.val}</strong></div>
+            <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${d.pct}%;"></div></div>
+          </div>
+          <button class="upg-btn" ${!owned || d.lvl >= 5 || !canBuy ? 'disabled' : ''} onclick="buyUpgrade('${car.id}','${d.k}',${cost})">
+            ${d.lvl >= 5 ? 'МАКС' : `+${cost} ₽`}
+          </button>
+        `;
+        rows.appendChild(div);
+      });
+
+      const mainBtn = document.getElementById('garageMainBtn');
+      mainBtn.disabled = false;
+      if (selected) {
+        mainBtn.textContent = '✓ ВЫБРАНО • В ГЛАВНОЕ МЕНЮ';
+      } else if (owned) {
+        mainBtn.textContent = 'ВЫБРАТЬ МАШИНУ';
+      } else {
+        mainBtn.disabled = save.coins < car.price;
+        mainBtn.textContent = save.coins >= car.price ? `КУПИТЬ ЗА ${car.price.toLocaleString('ru-RU')} ₽` : `НУЖНО ${car.price.toLocaleString('ru-RU')} ₽`;
+      }
+
+      drawGaragePreview();
+    }
+
+    function buyUpgrade(carId, statKey, cost) {
+      const u = save.upgrades[carId];
+      if (!save.owned.includes(carId) || u[statKey] >= 5 || save.coins < cost) return;
+      save.coins -= cost;
+      u[statKey] += 1;
+      AudioEngine.coin();
+      saveData();
+      refreshGarageUI();
+    }
+
+    function onGarageMainAction() {
+      const car = CARS.find(c => c.id === garageCarId) || CARS[0];
+      if (save.selectedCar === car.id) {
+        openWindow('menu');
+        return;
+      }
+      if (save.owned.includes(car.id)) {
+        save.selectedCar = car.id;
+        AudioEngine.beep(700, 'triangle', 0.1, 0.1);
+        saveData();
+        refreshGarageUI();
+      } else if (save.coins >= car.price) {
+        save.coins -= car.price;
+        save.owned.push(car.id);
+        save.selectedCar = car.id;
+        AudioEngine.win();
+        saveData();
+        refreshGarageUI();
+      }
+    }
+
+    function drawGaragePreview() {
+      const pc = document.getElementById('previewCanvas');
+      if (!pc) return;
+      if (!ensure3D()) { drawGaragePreviewOld(); return; }
+      const b = pc.parentElement.getBoundingClientRect(), W = Math.round(b.width || 300), H = Math.round(b.height || 170);
+      if (pc.width !== W) pc.width = W;
+      if (pc.height !== H) pc.height = H;
+      const car = CARS.find(c => c.id === garageCarId) || CARS[0], col = COLORS.find(c => c.id === save.colors[car.id]) || COLORS[0];
+      const g = pc.getContext('2d'), h = H * 1.12, w = h * 1.6;
+      g.clearRect(0, 0, W, H);
+      renderShow(car.kind, col.main);
+      g.drawImage(showR.domElement, (W - w) / 2, (H - h) / 2, w, h);
+    }
+    setInterval(() => { if (activeWindow === 'garage') drawGaragePreview(); }, 33);
+
+    function drawGaragePreviewOld() {
+      const pc = document.getElementById('previewCanvas');
+      if (!pc) return;
+      const box = pc.parentElement.getBoundingClientRect();
+      pc.width = box.width || 300;
+      pc.height = box.height || 170;
+      const pctx = pc.getContext('2d');
+      pctx.clearRect(0, 0, pc.width, pc.height);
+
+      const car = CARS.find(c => c.id === garageCarId) || CARS[0];
+      const col = COLORS.find(c => c.id === save.colors[car.id]) || COLORS[0];
+      drawPlatform(pctx, pc.width / 2, pc.height * 0.72, 1.48);
+      renderPrototypeCar(pctx, pc.width / 2, pc.height * 0.72, 1.48, col, car.kind, 0, false, false, true);
+    }
+
+    function pickFreeTime(mode) {
+      freeTod = mode;
+      ['day', 'sunset', 'night'].forEach(m => {
+        document.getElementById('tBtn-' + m).classList.toggle('active', m === mode);
+      });
+    }
+
+    function openResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+    function confirmReset() {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      save = defaultSave();
+      selectedStageIdx = 0;
+      garageCarId = 'vaz2107';
+      saveData();
+      closeResetModal();
+      refreshGarageUI();
+    }
+
+    /* =========================================================================
+       6. RACE SIMULATION: TRAFFIC, NEAR-MISS COMBOS & ГАИ RADARS
+       ========================================================================= */
+    const input = { left: false, right: false, gas: false, brake: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') input.gas = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') input.brake = true;
+      if (e.code === 'Space' && race.active && !race.paused) {
+        e.preventDefault();
+        flashLights();
+      }
+      if (e.code === 'Escape' && race.active) {
+        togglePause();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') input.gas = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') input.brake = false;
+    });
+
+    function bindHold(id, k) {
+      const el = document.getElementById(id);
+      const down = (e) => { e.preventDefault(); input[k] = true; };
+      const up = (e) => { e.preventDefault(); input[k] = false; };
+      el.addEventListener('touchstart', down, { passive: false });
+      el.addEventListener('touchend', up, { passive: false });
+      el.addEventListener('touchcancel', up, { passive: false });
+      el.addEventListener('mousedown', down);
+      el.addEventListener('mouseup', up);
+      el.addEventListener('mouseleave', up);
+    }
+    bindHold('touchLeft', 'left');
+    bindHold('touchRight', 'right');
+    bindHold('touchGas', 'gas');
+    bindHold('touchBrake', 'brake');
+
+    let race = {
+      active: false,
+      paused: false,
+      free: false,
+      stage: STAGES[0],
+      px: 0.5,
+      pvx: 0,
+      speed: 75,
+      dist: 0,
+      timer: 65,
+      coins: 0,
+      overtakes: 0,
+      combo: 1,
+      comboTimer: 0,
+      fines: 0,
+      fineCoins: 0,
+      slowTimer: 0,
+      scroll: 0,
+      cars: [],
+      radars: [],
+      scenery: [],
+      portals: [],
+      passedCheckpoints: [],
+      nextSceneryAt: 0.01,
+      nextCarAt: 0.05,
+      nextRadarAt: 0.70,
+      beepCd: 0,
+      calloutCd: 0,
+      cpToastCd: 0
+    };
+
+    function startCareerStage() {
+      const st = STAGES[selectedStageIdx];
+      if (!st || st.id > save.unlockedStage) return;
+      save.activeRun = null;
+      saveData();
+      beginRace(st, false, null);
+    }
+
+    function resumeSavedRun() {
+      if (!save.activeRun) return;
+      const st = STAGES.find(s => s.id === save.activeRun.stageId) || STAGES[0];
+      selectedStageIdx = st.id - 1;
+      beginRace(st, false, save.activeRun);
+    }
+
+    function saveRunAndExitToMenu() {
+      if (!race.active || race.free) {
+        openWindow('menu');
+        return;
+      }
+      // Credit earned coins from this segment immediately so player can upgrade in Garage!
+      const earnedNow = Math.max(0, race.coins - race.fineCoins);
+      save.coins += earnedNow;
+      save.activeRun = {
+        stageId: race.stage.id,
+        dist: race.dist,
+        timer: Math.max(10, race.timer),
+        coins: 0,
+        overtakes: race.overtakes,
+        fines: race.fines,
+        fineCoins: 0,
+        combo: race.combo,
+        passedCheckpoints: [...race.passedCheckpoints]
+      };
+      saveData();
+      race.active = false;
+      AudioEngine.updateEngine(0, false);
+      openWindow('menu');
+    }
+
+    function startFreeRide() {
+      beginRace({
+        id: 0,
+        from: 'Трасса СНГ',
+        to: 'Свободный путь',
+        title: 'Свободный заезд',
+        theme: freeTod === 'day' ? 'steppe' : (freeTod === 'sunset' ? 'mountains' : 'city'),
+        tod: freeTod,
+        dist: 999,
+        time: 999,
+        reqOvertakes: 0,
+        noFines: false,
+        limit: 100,
+        reward: 0,
+        density: 0.78,
+        checkpoints: []
+      }, true, null);
+    }
+
+    function beginRace(st, isFree, savedCheckpoint) {
+      AudioEngine.ensure();
+      openWindow('race');
+      const startDist = savedCheckpoint ? savedCheckpoint.dist : 0;
+      const alreadyPassed = savedCheckpoint && Array.isArray(savedCheckpoint.passedCheckpoints)
+        ? [...savedCheckpoint.passedCheckpoints]
+        : [];
+      race = {
+        active: true,
+        paused: false,
+        free: isFree,
+        stage: st,
+        px: 0.5,
+        pvx: 0,
+        speed: 75,
+        dist: startDist,
+        timer: savedCheckpoint ? savedCheckpoint.timer : st.time,
+        coins: savedCheckpoint ? savedCheckpoint.coins : 0,
+        overtakes: savedCheckpoint ? savedCheckpoint.overtakes : 0,
+        combo: savedCheckpoint ? savedCheckpoint.combo : 1,
+        comboTimer: savedCheckpoint ? 2.5 : 0,
+        fines: savedCheckpoint ? savedCheckpoint.fines : 0,
+        fineCoins: savedCheckpoint ? savedCheckpoint.fineCoins : 0,
+        slowTimer: 0,
+        scroll: 0,
+        cars: [],
+        radars: [],
+        scenery: [],
+        portals: [],
+        passedCheckpoints: alreadyPassed,
+        nextSceneryAt: startDist + 0.01,
+        nextCarAt: startDist + 0.05,
+        nextRadarAt: startDist + 0.65,
+        beepCd: 0,
+        calloutCd: 0,
+        cpToastCd: 0,
+        flash: 0, fastTime: 0, cleanPosts: 0, maxCombo: 1, topSpeed: 0
+      };
+      const lv = Math.min(2, Math.floor(((st.id || 1) - 1) / 3));
+      race.missions = [...MISSION_POOL].sort(() => Math.random() - 0.5).slice(0, 3)
+        .map(d => ({ d, n: d.n[lv], reward: (lv + 1) * 150, done: false }));
+
+      // Build physical checkpoint portals along the stage route
+      if (!isFree && Array.isArray(st.checkpoints)) {
+        st.checkpoints.forEach((cp, idx) => {
+          const targetDist = +(st.dist * cp.ratio).toFixed(3);
+          const alreadyDone = alreadyPassed.includes(idx) || targetDist < startDist - 0.02;
+          race.portals.push({
+            idx,
+            name: cp.name,
+            kind: cp.kind,
+            bonus: cp.bonus,
+            targetDist,
+            z: 1.5,
+            spawned: false,
+            passed: alreadyDone
+          });
+        });
+      }
+
+      // Seed initial roadside landmarks
+      for (let i = 0; i < 10; i++) {
+        spawnSceneryProp(0.15 + i * 0.09);
+      }
+      document.getElementById('hudRoute').textContent = `${st.from} → ${st.to}`;
+      document.getElementById('hudLimitSign').textContent = st.limit;
+      document.getElementById('gaiBanner').classList.add('hidden');
+      document.getElementById('calloutBanner').classList.add('hidden');
+      document.getElementById('checkpointToast').classList.add('hidden');
+      document.getElementById('checkpointToast').classList.remove('visible');
+      if (savedCheckpoint) {
+        showBanner(`ПРОДОЛЖЕНИЕ С ${startDist.toFixed(1)} КМ`, 'callout-good');
+      }
+    }
+
+    function togglePause() {
+      if (!race.active) return;
+      race.paused = !race.paused;
+      document.getElementById('pauseModal').classList.toggle('hidden', !race.paused);
+      document.getElementById('saveAndExitBtn').classList.toggle('hidden', race.free);
+      if (race.paused) {
+        AudioEngine.updateEngine(0, false);
+        document.getElementById('pauseProgressInfo').textContent = race.free
+          ? 'Свободный заезд • Нажмите «На карту» для выхода'
+          : `Пройдено: ${race.dist.toFixed(2)} из ${race.stage.dist.toFixed(1)} км • Можно сохранить и прокачать авто в гараже!`;
+      }
+    }
+
+    function restartRace() {
+      if (!race.free && save.activeRun && save.activeRun.stageId === race.stage.id) {
+        save.activeRun = null;
+        saveData();
+      }
+      beginRace(race.stage, race.free, null);
+    }
+
+    function exitRaceToMap() {
+      race.active = false;
+      AudioEngine.updateEngine(0, false);
+      openWindow('map');
+    }
+
+    function flashLights() {
+      if (!race.active || race.paused) return;
+      AudioEngine.horn();
+      race.cars.forEach(c => {
+        if (c.z > 0.14 && c.z < 0.72 && Math.abs(c.lane - race.px) < 0.7 && !c.shifting) {
+          // Stubborn blocker refuses to yield and flashes brake lights!
+          if (c.personality === 'blocker') {
+            c.brakeFlash = 1.1;
+            c.spd = Math.max(52, c.spd - 10);
+            showBanner('УПРЯМЫЙ ВОДИТЕЛЬ НЕ УСТУПАЕТ!', 'callout-fine');
+            return;
+          }
+          const dest = c.lane < 0 ? c.lane - 1 : c.lane + 1;
+          if (dest >= -1.5 && dest <= 1.5) {
+            c.destLane = dest;
+            c.signalDir = Math.sign(dest - c.lane);
+            c.signalTimer = 1.2;
+            c.shifting = true;
+          } else {
+            c.spd = Math.max(48, c.spd - 12);
+          }
+        }
+      });
+    }
+
+    function showBanner(msg, cls) {
+      const el = document.getElementById('calloutBanner');
+      el.textContent = msg;
+      el.className = 'banner-center ' + cls;
+      race.calloutCd = 1.9;
+    }
+
+    function showCheckpointToast(title, sub) {
+      const toast = document.getElementById('checkpointToast');
+      document.getElementById('cpToastTitle').textContent = title;
+      document.getElementById('cpToastSub').textContent = sub;
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => toast.classList.add('visible'));
+      race.cpToastCd = 3.5;
+    }
+
+    function triggerCheckpointArrival(portal) {
+      if (portal.passed) return;
+      portal.passed = true;
+      if (!race.passedCheckpoints.includes(portal.idx)) {
+        race.passedCheckpoints.push(portal.idx);
+      }
+
+      // Award checkpoint bonus & auto-save progress mid-run!
+      const bonus = portal.bonus || 200;
+      save.coins += bonus;
+      if (!race.free) {
+        const netMidCoins = Math.max(0, race.coins - race.fineCoins);
+        save.coins += netMidCoins;
+        race.coins = 0;
+        race.fineCoins = 0;
+        save.activeRun = {
+          stageId: race.stage.id,
+          dist: Math.min(race.stage.dist, race.dist),
+          timer: Math.max(12, race.timer),
+          coins: 0,
+          overtakes: race.overtakes,
+          fines: race.fines,
+          fineCoins: 0,
+          combo: race.combo,
+          passedCheckpoints: [...race.passedCheckpoints]
+        };
+      }
+      saveData();
+      AudioEngine.win();
+      showCheckpointToast(
+        `🏁 ЧЕКПОИНТ: ${portal.name}`,
+        `Прогресс сохранён! +${bonus} ₽`
+      );
+    }
+
+    function spawnSceneryProp(initialZ = 1.0) {
+      const theme = race.stage.theme;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const pools = {
+        mountains: ['poplar', 'yurt', 'chaikhana', 'kmPost', 'roadSign'],
+        steppe: ['scrub', 'poplar', 'azs', 'kmPost', 'roadSign'],
+        city: ['birch', 'villageHouse', 'billboard', 'azs', 'gantry']
+      };
+      const list = pools[theme] || pools.steppe;
+      const kind = list[Math.floor(Math.random() * list.length)];
+      race.scenery.push({
+        kind,
+        side,
+        z: initialZ,
+        offset: 2.55 + Math.random() * 1.1,
+        label: race.stage.to.split(' ')[0]
+      });
+    }
+
+    function spawnCar() {
+      const lanes = [-1.5, -0.5, 0.5, 1.5];
+      const lane = lanes[Math.floor(Math.random() * lanes.length)];
+      if (race.cars.some(c => c.z > 0.84 && Math.abs(c.lane - lane) < 0.8)) return;
+
+      // Realistic CIS highway traffic mix: slow heavy trucks in right lanes, minibuses, SUVs, fast sedans
+      const roll = Math.random();
+      let model;
+      if (roll < 0.26) {
+        model = { kind: 'truck', color: ['#f8fafc', '#1d4ed8', '#b91c1c', '#166534', '#e2e8f0', '#9ca3af'][Math.floor(Math.random() * 6)], cab: '#dc2626', spd: 62 + Math.random() * 11, w: 0.82, h: 1.24 };
+      } else if (roll < 0.48) {
+        model = { kind: 'sprinter', color: '#e2e8f0', cab: '#94a3b8', spd: 78 + Math.random() * 12, w: 0.72, h: 0.92 };
+      } else if (roll < 0.72) {
+        model = { kind: 'suv', color: ['#1e293b', '#e2e8f0', '#7f1d1d', '#4b5563', '#0f172a', '#a3a3a3'][Math.floor(Math.random() * 6)], cab: '#0f172a', spd: 86 + Math.random() * 14, w: 0.72, h: 0.74 };
+      } else {
+        const colors = ['#3b82f6', '#cbd5e1', '#7f1d1d', '#047857', '#111827', '#f1f5f9', '#94a3b8', '#b45309', '#1e3a8a'];
+        model = { kind: 'sedan', color: colors[Math.floor(Math.random() * colors.length)], cab: '#1e293b', spd: 98 + Math.random() * 20, w: 0.65, h: 0.58 };
+      }
+
+      // ~28% of traffic are active lane-changers or stubborn blockers!
+      const aiRoll = Math.random();
+      const personality = (ONCOMING && lane < 0) ? 'normal' : (aiRoll < 0.16 ? 'blocker' : (aiRoll < 0.34 ? 'changer' : 'normal'));
+
+      race.cars.push({
+        ...model,
+        lane,
+        destLane: lane,
+        z: 1.0,
+        passed: false,
+        shifting: false,
+        signalDir: 0,      // -1 left, +1 right
+        signalTimer: 0, dir: (ONCOMING && lane < 0) ? -1 : 1,
+        brakeFlash: 0,
+        personality,
+        aiActed: false
+      });
+    }
+
+    const DRIVE = {
+      vaz2107: { t: 'ЗП', k: 1, kb: 1, am: 1, bm: 1, sw: 1.5 }, priora: { t: 'ПП', k: .7, kb: .9, am: 1, bm: 1, sw: .7 },
+      camry35: { t: 'ПП', k: .7, kb: .9, am: 1, bm: 1, sw: .7 }, audiA4: { t: 'Quattro AWD', k: .25, kb: .75, am: 1, bm: 1, sw: .2 },
+      bmwE60: { t: 'ЗП', k: 1, kb: 1, am: 1, bm: 1, sw: 1.4 }, sClass: { t: 'ЗП', k: 1, kb: 1.05, am: .97, bm: .95, sw: 1.2 },
+      gelik: { t: '4WD • тяжёлый', k: .35, kb: 1.1, am: .93, bm: .9, sw: .15 }, testarossa: { t: 'ЗП • суперкар', k: 1, kb: 1.6, am: 1.05, bm: 1, sw: 1.8 }
+    };
+    const DRIVE_DEF = { t: '', k: .8, kb: 1, am: 1, bm: 1, sw: .8 };
+
+    function weatherLine() {
+      const w = race.wx, I = w ? w.int : 0, ty = w ? w.type : 'clear';
+      const dv = DRIVE[(CARS.find(c => c.id === save.selectedCar) || CARS[0]).kind] || DRIVE_DEF;
+      const ic = I < .05 ? '☀ Сухо' : ty === 'snow' ? '❄ Снег' : '🌧 Дождь';
+      const gr = Math.round((1 - I * (ty === 'snow' ? .6 : .38)) * 100);
+      return `<div style="color:${I > .3 ? '#7dd3fc' : '#fde68a'};margin-bottom:3px">${ic} • сцепление ${gr}% • ${dv.t}</div>`;
+    }
+
+    let VIG = null, LOWQ = false, FPSE = 16, WARM = null;
+    function drawFX(c, w, h) {
+      const now = performance.now(), dtm = now - (drawFX.last || now); drawFX.last = now;
+      FPSE += (Math.min(dtm, 100) - FPSE) * 0.05; LOWQ = FPSE > 26 ? true : (FPSE < 20 ? false : LOWQ);
+      if (LOWQ) return;
+      if (!VIG || VIG.w !== w || VIG.h !== h) {
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d');
+        const g = x.createRadialGradient(w / 2, h * .55, Math.min(w, h) * .35, w / 2, h * .55, Math.max(w, h) * .75);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+        VIG = cv; VIG.w = w; VIG.h = h;
+      }
+      c.drawImage(VIG, 0, 0);
+      if (race.speed > 130) {
+        const k = Math.min(1, (race.speed - 130) / 120), t = now / 1000;
+        c.strokeStyle = `rgba(255,255,255,${.16 * k})`; c.lineWidth = 1.5; c.beginPath();
+        for (let i = 0; i < 14; i++) { const sd = i % 2 ? 1 : -1, x = w / 2 + sd * (w * (.28 + ((i * 37) % 10) / 22)), y0 = (i * 91 + t * h * 1.6) % h; c.moveTo(x, y0); c.lineTo(x + sd * 6, y0 + 30 + 60 * k); }
+        c.stroke();
+      }
+    }
+
+    function warmSprites() {
+      if (WARM || !ensure3D()) return;
+      const cols = ['#3b82f6', '#cbd5e1', '#7f1d1d', '#047857', '#111827', '#f1f5f9', '#94a3b8', '#b45309', '#1e3a8a'];
+      WARM = []; Object.keys(CP3).forEach(k => cols.forEach(c => WARM.push([k, c])));
+      ['#f8fafc', '#1d4ed8', '#b91c1c', '#166534', '#e2e8f0', '#9ca3af'].forEach(c => WARM.push(['truck', c]));
+      WARM.push(['van', '#e2e8f0']);
+      const tick = () => { const t = WARM.shift(); if (!t) return; try { carSprite(t[0], t[1], false, 0); } catch (e) { } setTimeout(tick, 25); };
+      tick();
+    }
+    window.addEventListener('load', () => setTimeout(warmSprites, 2000));
+
+    function drawWeather(c, w, h) {
+      const wx = race.wx;
+      if (!wx || wx.int < .02) return;
+      const I = wx.int, t = performance.now() / 1000, snow = wx.type === 'snow';
+      c.fillStyle = snow ? `rgba(226,232,240,${.18 * I})` : `rgba(15,23,42,${.35 * I})`; c.fillRect(0, 0, w, h);
+      const n = Math.floor(120 * I * (LOWQ ? 0.4 : 1));
+      if (snow) c.fillStyle = 'rgba(255,255,255,.85)'; else { c.strokeStyle = 'rgba(180,200,230,.5)'; c.lineWidth = 1; c.beginPath(); }
+      for (let i = 0; i < n; i++) {
+        const x = ((i * 97.3 + (snow ? Math.sin(t + i) * 30 : 0)) % w + w) % w, y = (i * 53.7 + t * h * (snow ? .2 : 1.4) * (.7 + (i % 5) * .1)) % h;
+        if (snow) c.fillRect(x, y, 2.5, 2.5); else { c.moveTo(x, y); c.lineTo(x - 3, y + 16); }
+      }
+      if (!snow) c.stroke();
+    }
+
+    let ONCOMING = false;
+    function toggleOncoming() {
+      ONCOMING = !ONCOMING;
+      document.getElementById('oncomingBtn').textContent = '↔ Встречка: ' + (ONCOMING ? 'ВКЛ' : 'ВЫКЛ');
+    }
+
+    function startPursuit(lvl) {
+      if (!race.pursuit) race.pursuit = { z: 0.11, lane: 2.8, spd: 0, t: 0 };
+      race.fineCoins += lvl === 3 ? 600 : 200;
+      if (lvl === 3 && !race.heli) race.heli = { t: 24, x: race.px, spikeCd: 3 };
+    }
+
+    function policeLine() {
+      const p = race.pursuit; let s = '';
+      if (p) s += `<div style="color:#f87171">🚓 ПОГОНЯ ${p.z > 0.04 ? '— ДОГОНЯЮТ!' : '— держите скорость'} • ${Math.max(0, Math.ceil(32 - p.t))} с</div>`;
+      if (race.heli) s += '<div style="color:#fca5a5">🚁 Вертолёт: следите за шипами</div>';
+      if (ONCOMING) s += '<div style="color:#a7f3d0">↔ Встречка: левые полосы x2</div>';
+      if (race.draft) s += '<div style="color:#bae6fd">💨 Слипстрим +скорость</div>';
+      if (race.damage) s += `<div style="color:${race.damage > 60 ? '#f87171' : '#fbbf24'}">🔧 Повреждения: ${Math.min(100, Math.round(race.damage))}%</div>`;
+      return s;
+    }
+
+    const RIVERS = ['Чу', 'Или', 'Или', 'Ишим', 'Миасс', 'Белая', 'Волга', 'Москва-река'];
+
+    function updateBridge(dt) {
+      race.stopMode = !!race.bust;
+      if (race.bridgeT === undefined) race.bridgeT = 24 + Math.random() * 14;
+      race.bridgeT -= dt;
+      let b = race.bridge;
+      if (!b && race.bridgeT <= 0 && !race.pursuit && !race.bust) {
+        b = race.bridge = { z: 1.0, len: 0.1, state: 'approach', t: 0, o: 0, arm: 0, boat: -1, paid: false, name: RIVERS[(race.stage.id || 1) - 1] || 'Река' };
+        showBanner('🌊 РЕКА ' + b.name.toUpperCase() + ' — впереди разводной мост', 'callout-fine');
+      }
+      if (!b) return;
+      b.z -= (race.speed / 100) * 0.42 * dt;
+      const dist = b.z - 0.09;
+      if (b.state !== 'done') race.stopMode = race.stopMode || dist < 0.5;
+      if (b.state === 'approach' && dist < 0.5) {
+        b.state = 'wait'; if (!race.free) race.timer += 14;
+        showBanner('ШЛАГБАУМ ЗАКРЫТ — остановитесь и ждите (+14 с к таймеру)', 'callout-fine');
+      }
+      if (b.state === 'wait') {
+        b.t += dt;
+        b.o = b.t < 2 ? 0 : b.t < 5 ? (b.t - 2) / 3 : b.t < 11 ? 1 : b.t < 14 ? 1 - (b.t - 11) / 3 : 0;
+        b.boat = b.t > 5 && b.t < 11 ? (b.t - 5) / 6 : -1;
+        b.arm = b.t < 14 ? 0 : Math.min(1, (b.t - 14) / 1.2);
+        if (b.t >= 15.2) { b.state = 'done'; showBanner('Мост свободен — можно ехать', 'callout-good'); }
+      }
+      if (b.arm < 1 && dist < 0.55) {
+        let obs = dist - 0.045;
+        race.cars.forEach(c => { if (!(c.dir < 0) && c.z > 0.1 && c.z < b.z && Math.abs(c.lane - race.px) < 0.6) obs = Math.min(obs, c.z - 0.165); });
+        const vmax = Math.sqrt(Math.max(0, obs) / 3e-5);
+        if (race.speed > vmax) { if (!b.assist) { b.assist = true; showBanner('ЗАМЕДЛЕНИЕ ПЕРЕД МОСТОМ', 'callout-fine'); } race.speed = vmax; }
+      }
+      if (b.arm < 1 && dist < 0.035 && dist > -0.08) {
+        if (race.speed > 18) { AudioEngine.crash(); endRace(race.free, 'Вы врезались в шлагбаум разводного моста!'); return; }
+        race.speed = 0;
+      }
+      if (b.state === 'done' && !b.paid && dist < -0.03) { b.paid = true; race.fineCoins += 80; showBanner('Оплата проезда -80 ₽', 'callout-fine'); }
+      if (b.z < -0.5) { race.bridge = null; race.bridgeT = 60 + Math.random() * 30; return; }
+      const lanes = {};
+      race.cars.forEach(c => { if (c.dir < 0 || c.z >= b.z || c.z < 0.1) return; (lanes[Math.round(c.lane * 2)] = lanes[Math.round(c.lane * 2)] || []).push(c); });
+      if (b.state !== 'done') {
+        Object.values(lanes).forEach(arr => {
+          arr.sort((x, y) => y.z - x.z); let limit = b.z - 0.045;
+          arr.forEach(c => {
+            if (c.base === undefined) c.base = c.spd;
+            const gap = limit - c.z, des = gap <= 0 ? 0 : Math.min(c.base, Math.sqrt(gap) * 170);
+            if (des < c.spd - 2) c.brakeFlash = Math.max(c.brakeFlash || 0, 0.25);
+            c.spd += (des - c.spd) * Math.min(1, dt * 3); limit = c.z - 0.06;
+          });
+        });
+      } else race.cars.forEach(c => { if (c.base !== undefined) c.spd += (c.base - c.spd) * Math.min(1, dt * 1.5); });
+    }
+
+    function drawBridge(c, proj, w, h) {
+      const b = race.bridge; if (!b || b.z > 0.97) return;
+      const zN = Math.max(b.z, -0.2), zF = Math.min(0.995, b.z + b.len), zM = (zN + zF) / 2;
+      const nL = proj(-2.15, zN), nR = proj(2.15, zN), fL = proj(-2.15, zF), fR = proj(2.15, zF), mL = proj(-2.15, zM), mR = proj(2.15, zM);
+      const g = c.createLinearGradient(0, fL.y, 0, nL.y); g.addColorStop(0, '#2f7fb5'); g.addColorStop(1, '#1e4f7a');
+      c.fillStyle = g; c.fillRect(0, fL.y, w, nL.y - fL.y);
+      c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 1;
+      for (let i = 0; i < 6; i++) { const y = fL.y + (nL.y - fL.y) * (i + .5) / 6; c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+      const lift = b.o * (nL.y - mL.y) * 1.7;
+      const q = (a, d, e, f) => { c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(d.x, d.y); c.lineTo(e.x, e.y); c.lineTo(f.x, f.y); c.closePath(); c.fill(); };
+      c.fillStyle = '#4b5563'; q(nL, nR, { x: mR.x, y: mR.y - lift }, { x: mL.x, y: mL.y - lift });
+      c.fillStyle = '#3f4652'; q(fL, fR, { x: mR.x, y: mR.y - lift * .9 }, { x: mL.x, y: mL.y - lift * .9 });
+      c.strokeStyle = '#facc15'; c.lineWidth = Math.max(2, nL.sc * 5);
+      [[nL, mL, fL], [nR, mR, fR]].forEach(t => { c.beginPath(); c.moveTo(t[0].x, t[0].y); c.lineTo(t[1].x, t[1].y - lift); c.lineTo(t[2].x, t[2].y); c.stroke(); });
+      if (b.boat >= 0) {
+        const bx = w * (0.05 + 0.9 * b.boat), by = mL.y + 6, s = Math.max(0.5, mL.sc * 1.2);
+        c.fillStyle = '#111827'; c.beginPath(); c.moveTo(bx - 80 * s, by - 14 * s); c.lineTo(bx + 90 * s, by - 14 * s); c.lineTo(bx + 70 * s, by + 6 * s); c.lineTo(bx - 70 * s, by + 6 * s); c.closePath(); c.fill();
+        c.fillStyle = '#f8fafc'; c.fillRect(bx - 30 * s, by - 40 * s, 50 * s, 26 * s); c.fillStyle = '#dc2626'; c.fillRect(bx - 10 * s, by - 56 * s, 12 * s, 16 * s);
+      }
+      const s = nL.sc, bo = proj(-2.7, zN), hy = bo.y - 18 * s, ex = nR.x, ey = nR.y - 18 * s - b.arm * 60 * s;
+      c.fillStyle = '#7c2d12'; c.fillRect(bo.x - 16 * s, bo.y - 36 * s, 32 * s, 36 * s); c.fillStyle = Math.floor(Date.now() / 300) % 2 && b.arm < 1 ? '#f59e0b' : '#78350f'; c.fillRect(bo.x - 10 * s, bo.y - 46 * s, 20 * s, 8 * s);
+      c.lineCap = 'butt'; c.lineWidth = Math.max(3, 7 * s); c.strokeStyle = '#ef4444'; c.beginPath(); c.moveTo(bo.x + 16 * s, hy); c.lineTo(ex, ey); c.stroke();
+      c.strokeStyle = '#f8fafc'; c.setLineDash([12 * s, 12 * s]); c.stroke(); c.setLineDash([]);
+    }
+
+    function updatePolice(dt, st) {
+      updateBridge(dt);
+      if (ONCOMING && !race.ocInit) { race.ocInit = true; race.px = Math.max(race.px, 1.0); }
+      if (ONCOMING && race.px < 0) race.coins += 14 * dt;
+      race.hitCd = (race.hitCd || 0) - dt;
+      race.draft = race.speed > 100 && race.cars.some(c => !(c.dir < 0) && c.z > 0.12 && c.z < 0.3 && Math.abs(c.lane - race.px) < 0.45);
+      if (race.draft) race.speed = Math.min(st.maxSpeed * 1.02, race.speed + 8 * dt);
+      const p = race.pursuit;
+      if (p) {
+        p.t += dt;
+        if (race.bust) {
+          const b = race.bust; input.left = input.right = false;
+          b.v = Math.max(0, b.v - 85 * dt); race.speed = b.v;
+          race.px += (1.6 - race.px) * Math.min(1, dt * 2.2); race.pvx = 0;
+          p.lane += (race.px - p.lane) * Math.min(1, dt * 2); p.z += (0.17 - p.z) * Math.min(1, dt * 2);
+          if (b.v < 3) b.t += dt;
+          if (b.t > 3.8) { endRace(race.free, 'Вас арестовали: остановка по требованию полиции.'); return true; }
+          return false;
+        }
+        document.getElementById('sirenOverlay').classList.remove('hidden');
+        const top = Math.max(150, Math.min(st.maxSpeed, 235)), target = Math.min(top, race.speed * 1.05 + 10);
+        p.spd += Math.max(-70 * dt, Math.min(70 * dt, target - p.spd));
+        p.lane += Math.sign(race.px - p.lane) * Math.min(Math.abs(race.px - p.lane), (p.t > 3 ? 0.8 : 0.3) * dt);
+        p.z = Math.min(0.2, p.z - ((race.speed - p.spd) / 100) * 0.42 * dt);
+        if (p.t > 3 && p.z > 0.072 && Math.abs(p.lane - race.px) < 0.55) {
+          if (!race.bust) { race.bust = { v: race.speed, t: 0 }; race.fineCoins += 500; AudioEngine.crash(); race.flash = 0.25; showBanner('ПОЛИЦИЯ ПЕРЕКРЫЛА ДОРОГУ — прижимайтесь к обочине', 'callout-fine'); }
+        }
+        if (p.t > 32 && p.z < 0.03) {
+          race.pursuit = null; race.heli = null; race.spikes = []; race.coins += 300;
+          document.getElementById('sirenOverlay').classList.add('hidden');
+          showBanner('ОТОРВАЛИСЬ ОТ ПОГОНИ +300 ₽', 'callout-good');
+        }
+      }
+      const hl = race.heli;
+      if (hl) {
+        hl.t -= dt; hl.x += (race.px - hl.x) * Math.min(1, dt * 1.6); hl.spikeCd -= dt;
+        if (hl.spikeCd <= 0) {
+          hl.spikeCd = 5 + Math.random() * 2;
+          const a = [-1.5, -0.5, 0.5][Math.floor(Math.random() * 3)];
+          (race.spikes = race.spikes || []).push({ z: 1.0, a, b: a + 1 });
+          showBanner('ШИПЫ ВПЕРЕДИ! Смените полосу', 'callout-fine');
+        }
+        if (hl.t <= 0) race.heli = null;
+      }
+      race.spikes = (race.spikes || []).filter(s => {
+        s.z -= (race.speed / 100) * 0.42 * dt;
+        if (!s.hit && Math.abs(s.z - 0.09) < 0.03 && race.px > s.a - 0.5 && race.px < s.b + 0.5) {
+          s.hit = true; race.flash = 0.4; AudioEngine.crash(); race.slowTimer = 6; race.speed = Math.min(race.speed, 45); race.fineCoins += 300;
+          showBanner('ШИПЫ! Колёса пробиты', 'callout-fine');
+        }
+        return s.z > -0.15;
+      });
+      return false;
+    }
+
+    function drawPolice(c, proj, w, h, st) {
+      (race.spikes || []).forEach(s => {
+        if (s.z > 1 || s.z < -0.1) return;
+        const a = proj(s.a - 0.5, s.z), b = proj(s.b + 0.5, s.z), th = Math.max(3, a.sc * 10), n = 18, sw = (b.x - a.x) / n;
+        c.fillStyle = '#9ca3af'; c.fillRect(a.x, a.y - th, b.x - a.x, th); c.fillStyle = '#e5e7eb';
+        for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(a.x + i * sw, a.y - th); c.lineTo(a.x + (i + .5) * sw, a.y - th * 2.2); c.lineTo(a.x + (i + 1) * sw, a.y - th); c.fill(); }
+      });
+      const p = race.pursuit;
+      if (p && p.z > -0.05) {
+        const q = proj(p.lane, p.z), f = Math.floor(Date.now() / 120) % 2 === 0;
+        renderPrototypeCar(c, q.x, q.y, q.sc, { main: '#f8fafc', dark: '#1e3a8a' }, 'bmwE60', 0, false, st.tod === 'night', false);
+        c.save(); c.translate(q.x, q.y); c.scale(q.sc, q.sc);
+        c.fillStyle = f ? '#ef4444' : '#3b82f6'; c.fillRect(-18, -50, 16, 6); c.fillStyle = f ? '#3b82f6' : '#ef4444'; c.fillRect(2, -50, 16, 6);
+        c.restore();
+      }
+    }
+
+    function drawOfficer(c, proj, w, h) {
+      const b = race.bust, p = race.pursuit;
+      if (!b || !p) return;
+      c.save(); c.textAlign = 'center'; c.font = '900 26px system-ui'; c.fillStyle = '#fca5a5'; c.fillText('АРЕСТ', w / 2, h * 0.14); c.restore();
+      if (b.v >= 3) return;
+      const q = proj(p.lane, p.z), pl = proj(race.px, 0.09), k = Math.min(1, b.t / 2.4), step = Math.sin(performance.now() / 120) * 3 * (k < 1 ? 1 : 0);
+      const ox = q.x + (pl.x - q.x) * k + 34 * q.sc, oy = q.y + (pl.y - q.y) * k + 6 * q.sc;
+      c.save(); c.translate(ox, oy); c.scale(q.sc * 1.2, q.sc * 1.2);
+      c.fillStyle = '#1e3a8a'; c.fillRect(-6, -34, 12, 22); c.fillStyle = '#0f172a'; c.fillRect(-6, -12 + step * .3, 5, 12); c.fillRect(1, -12 - step * .3, 5, 12);
+      c.fillStyle = '#fde68a'; c.beginPath(); c.arc(0, -40, 6, 0, 7); c.fill(); c.fillStyle = '#f8fafc'; c.fillRect(-7, -48, 14, 4);
+      c.strokeStyle = '#f8fafc'; c.lineWidth = 3; c.beginPath(); c.moveTo(6, -30); c.lineTo(16, -42 + (k >= 1 ? Math.sin(performance.now() / 150) * 4 : 0)); c.stroke();
+      c.restore();
+    }
+
+    function drawHeli(c, w, h) {
+      const hl = race.heli; if (!hl) return;
+      const t = performance.now() / 1000, x = w * 0.5 + hl.x * w * 0.2, y = h * 0.18 + Math.sin(t * 2) * 6, px = w * 0.5 + race.px * w * 0.2;
+      const g = c.createLinearGradient(x, y, px, h * 0.82); g.addColorStop(0, 'rgba(255,255,220,.55)'); g.addColorStop(1, 'rgba(255,255,220,.05)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(x - 6, y + 14); c.lineTo(x + 6, y + 14); c.lineTo(px + 70, h * 0.82); c.lineTo(px - 70, h * 0.82); c.closePath(); c.fill();
+      c.save(); c.translate(x, y);
+      c.fillStyle = '#0f172a'; c.beginPath(); c.ellipse(0, 0, 30, 13, 0, 0, 7); c.fill();
+      c.fillStyle = '#1d4ed8'; c.fillRect(-30, -2, 60, 4);
+      c.fillStyle = '#7dd3fc'; c.beginPath(); c.ellipse(14, -2, 11, 8, 0, 0, 7); c.fill();
+      c.fillStyle = '#0f172a'; c.fillRect(-62, -4, 40, 5); c.fillRect(-64, -16, 4, 18);
+      c.fillStyle = Math.floor(t * 6) % 2 ? '#ef4444' : '#3b82f6'; c.fillRect(-4, -17, 8, 4);
+      c.strokeStyle = 'rgba(226,232,240,.85)'; c.lineWidth = 3; const a = t * 40;
+      c.beginPath(); c.moveTo(-70 * Math.cos(a), -16); c.lineTo(70 * Math.cos(a), -16); c.stroke();
+      c.restore();
+    }
+
+    function updateRace(dt) {
+      if (!race.active || race.paused) return;
+      const st = getStats(save.selectedCar);
+      const stage = race.stage;
+
+      if (!race.free) {
+        race.timer -= dt;
+        if (race.timer <= 0) {
+          race.timer = 0;
+          endRace(false, 'Время вышло! Попробуйте ехать быстрее.');
+          return;
+        }
+      }
+
+      if (race.slowTimer > 0) {
+        race.slowTimer -= dt;
+        if (race.slowTimer <= 0) {
+          document.getElementById('sirenOverlay').classList.add('hidden');
+        }
+      }
+
+      const wx = race.wx || (race.wx = { type: 'clear', to: 'clear', int: 0, tgt: 0, next: 18 + Math.random() * 12 });
+      wx.next -= dt;
+      if (wx.next <= 0) {
+        wx.next = 25 + Math.random() * 25;
+        const r = Math.random(), to = r < .4 ? 'clear' : r < .75 ? 'rain' : 'snow';
+        if (to !== wx.to || to !== 'clear') {
+          wx.to = to; wx.tgt = to === 'clear' ? 0 : .6 + Math.random() * .4;
+          showBanner(to === 'clear' ? '☀ ПОГОДА НАЛАДИЛАСЬ — сухо' : to === 'rain' ? '🌧 НАЧАЛСЯ ДОЖДЬ — скользко!' : '❄ НАЧАЛСЯ СНЕГ — зимняя трасса!', 'callout-fine');
+        }
+      }
+      const wTarget = wx.type === wx.to ? wx.tgt : 0;
+      wx.int += Math.sign(wTarget - wx.int) * Math.min(Math.abs(wTarget - wx.int), dt * .25);
+      if (wx.type !== wx.to && wx.int <= .01) wx.type = wx.to;
+      const DV = DRIVE[(CARS.find(c => c.id === save.selectedCar) || CARS[0]).kind] || DRIVE_DEF;
+      const gripLoss = wx.int * (wx.type === 'snow' ? .6 : .38);
+      const trac = 1 - gripLoss * DV.k, brkGrip = Math.max(.3, 1 - gripLoss * DV.kb);
+      const capSpeed = race.slowTimer > 0 ? Math.min(62, stage.limit - 15) : st.maxSpeed;
+      const acc = (28 + (st.accel / 100) * 42) * trac * DV.am;
+      const brk = (55 + (st.brake / 100) * 85) * brkGrip * DV.bm;
+
+      if (input.gas && race.slowTimer <= 0) race.speed += acc * dt;
+      else if (input.brake) race.speed -= brk * dt;
+      else race.speed += (race.speed > 55 ? -14 : 12) * dt;
+
+      race.speed = Math.max(race.stopMode ? 0 : 25, Math.min(capSpeed, race.speed));
+      race.topSpeed = Math.max(race.topSpeed, race.speed);
+      if (race.speed >= 120) race.fastTime += dt;
+      race.maxCombo = Math.max(race.maxCombo, race.combo);
+      if (race.flash > 0) race.flash -= dt;
+      race.missions.forEach(m => {
+        if (!m.done && m.d.get(race) >= m.n) {
+          m.done = true; race.coins += m.reward; AudioEngine.win();
+          showBanner(`МИССИЯ ВЫПОЛНЕНА +${m.reward} ₽`, 'callout-good');
+        }
+      });
+      AudioEngine.updateEngine(race.speed, true);
+
+      const agility = (2.6 + (st.handle / 100) * 1.8) * (0.6 + 0.4 * trac);
+      const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      const wl = (1 - trac) * DV.sw * (race.speed / 100);
+      race.slipT = (race.slipT || 0) - dt; race.bnCd = (race.bnCd || 0) - dt;
+      if (race.slipT <= 0) { race.slipT = 1.2 + Math.random() * 2; if (race.speed > 60) race.slip = (race.slip || 0) + (Math.random() < .5 ? -1 : 1) * wl * 1.2; }
+      race.slip = (race.slip || 0) + dir * wl * 3.5 * dt - (race.slip || 0) * Math.min(1, 1.6 * dt);
+      race.px += race.slip * dt;
+      if (Math.abs(race.slip) > .7 && race.bnCd <= 0) { race.bnCd = 2; showBanner('ЗАНОС! Контррульте', 'callout-fine'); }
+      race.pvx += (dir * agility - race.pvx) * Math.min(1, dt * 14);
+      race.px = Math.max(-1.6, Math.min(1.6, race.px + race.pvx * dt));
+
+      const kmSec = (race.speed / 100) * 0.058;
+      race.dist += kmSec * dt;
+      race.scroll += kmSec * dt * 18;
+
+      if (race.combo > 1) {
+        race.comboTimer -= dt;
+        if (race.comboTimer <= 0) race.combo = 1;
+      }
+
+      if (race.calloutCd > 0) {
+        race.calloutCd -= dt;
+        if (race.calloutCd <= 0) document.getElementById('calloutBanner').classList.add('hidden');
+      }
+
+      if (race.cpToastCd > 0) {
+        race.cpToastCd -= dt;
+        if (race.cpToastCd <= 0) {
+          const toast = document.getElementById('checkpointToast');
+          toast.classList.remove('visible');
+          setTimeout(() => {
+            if (race.cpToastCd <= 0) toast.classList.add('hidden');
+          }, 360);
+        }
+      }
+
+      // Update physical checkpoint overhead bridges / customs gates / city portals
+      const lookaheadKm = 0.24;
+      race.portals.forEach(p => {
+        if (p.passed && p.z < -0.15) return;
+        const distLeft = p.targetDist - race.dist;
+        if (!p.spawned && distLeft <= lookaheadKm && distLeft >= -0.05) {
+          p.spawned = true;
+        }
+        if (p.spawned) {
+          p.z = 0.09 + (distLeft / lookaheadKm) * 0.91;
+          if (!p.passed && p.z <= 0.10) {
+            triggerCheckpointArrival(p);
+          }
+        }
+      });
+
+      if (race.dist >= race.nextSceneryAt) {
+        spawnSceneryProp(1.0);
+        race.nextSceneryAt = race.dist + 0.018 + Math.random() * 0.014;
+      }
+
+      if (race.dist >= race.nextCarAt) {
+        spawnCar();
+        race.nextCarAt = race.dist + Math.max(0.032, 0.075 - stage.density * 0.035 + Math.random() * 0.025);
+      }
+
+      if (race.dist >= race.nextRadarAt && (race.free || race.dist < stage.dist - 0.35)) {
+        race.radars.push({ z: 1.0, done: false, limit: stage.limit });
+        race.nextRadarAt = race.dist + 1.15 + Math.random() * 0.4;
+      }
+
+      for (let i = race.scenery.length - 1; i >= 0; i--) {
+        const s = race.scenery[i];
+        s.z -= (race.speed / 100) * 0.42 * dt;
+        if (s.z < -0.1) race.scenery.splice(i, 1);
+      }
+
+      const playerZ = 0.09;
+      for (let i = race.cars.length - 1; i >= 0; i--) {
+        const c = race.cars[i];
+        if (c.brakeFlash > 0) c.brakeFlash -= dt;
+
+        // Realistic AI: turn signal telegraphing + intentional blocker/cutter behavior
+        if (!race.bridge && !(c.dir < 0) && !c.aiActed && !c.shifting && c.z > 0.34 && c.z < 0.9 && (race.speed > c.spd + 22 || (c.personality === 'changer' && Math.random() < dt * 0.35))) {
+          const laneGap = Math.abs(c.lane - race.px);
+          if (c.personality === 'blocker' && laneGap > 0.55 && laneGap < 1.35) {
+            // Stubborn truck/driver intentionally signals & cuts into player's lane!
+            const target = Math.round((race.px + 0.5) * 2) / 2 - 0.5;
+            const clamped = Math.max(-1.5, Math.min(1.5, target));
+            const blocked = race.cars.some(other => other !== c && Math.abs(other.z - c.z) < 0.16 && Math.abs(other.lane - clamped) < 0.7);
+            if (!blocked && Math.abs(clamped - c.lane) >= 0.5) {
+              c.aiActed = true;
+              c.destLane = clamped;
+              c.signalDir = Math.sign(clamped - c.lane);
+              c.signalTimer = 1.2; // 0.85s blinking turn signal warning before shifting
+              c.shifting = true;
+            }
+          } else if (c.personality === 'blocker' && laneGap <= 0.55) {
+            // Brake check ahead of player
+            c.aiActed = true;
+            c.brakeFlash = 1.2;
+            c.spd = Math.max(50, c.spd - 16);
+          } else if (c.personality === 'changer') {
+            const step = Math.random() < 0.5 ? -1 : 1;
+            const candidate = c.lane + step;
+            const occupied = race.cars.some(other => other !== c && Math.abs(other.z - c.z) < 0.18 && Math.abs(other.lane - candidate) < 0.75);
+            if (candidate >= -1.5 && candidate <= 1.5 && !occupied) {
+              c.aiActed = true;
+              c.destLane = candidate;
+              c.signalDir = step;
+              c.signalTimer = 1.4;
+              c.shifting = true;
+            }
+          }
+        }
+
+        if (c.shifting) {
+          if (c.signalTimer > 0) {
+            c.signalTimer -= dt;
+          } else {
+            const diff = c.destLane - c.lane;
+            if (Math.abs(diff) < 0.03) {
+              c.lane = c.destLane;
+              c.shifting = false;
+              c.signalDir = 0;
+            } else {
+              c.lane += Math.sign(diff) * dt * 0.95;
+            }
+          }
+        }
+
+        c.z -= ((race.speed - (c.dir || 1) * c.spd) / 100) * 0.42 * dt;
+        if (!c.shifting && !(c.dir < 0)) c.lane += Math.sin(performance.now() / 900 + c.spd) * 0.0015;
+        const dz = Math.abs(c.z - playerZ);
+        const dx = Math.abs(c.lane - race.px);
+
+        if (dz < (c.kind === 'truck' ? 0.09 : c.kind === 'sprinter' ? 0.07 : 0.052) && dx < (c.kind === 'truck' ? 0.6 : 0.52)) {
+          AudioEngine.crash();
+          const side = dx > 0.3, es2 = (c.dir || 1) * c.spd, vr = race.speed - es2, sg = Math.sign(race.px - c.lane) || 1;
+          if (c.dir < 0 || (!side && vr > 55) || (race.damage || 0) >= 100) {
+            endRace(race.free, race.free ? 'Столкновение! Заработанные монеты сохранены.' : 'Авария на трассе!');
+          } else if (!(race.hitCd > 0)) {
+            race.damage = (race.damage || 0) + (side ? 12 : 22 + vr * 0.3); race.flash = 0.18; race.hitCd = 0.5;
+            if (side) { race.pvx = sg * 3.2; race.speed *= 0.93; c.lane -= sg * 0.12; }
+            else { race.speed = Math.max(25, es2 + Math.max(0, vr) * 0.25); c.z = playerZ + 0.07; c.brakeFlash = 0.6; race.pvx = sg * 2; }
+            showBanner(side ? 'БОКОВОЙ УДАР!' : 'УДАР В КОРМУ!', 'callout-fine');
+            if (race.damage >= 100) endRace(race.free, 'Машина разбита: слишком много ударов.');
+          }
+          return;
+        }
+
+        if (!c.passed && c.z < playerZ - 0.02) {
+          c.passed = true;
+          if (dx < 1.18 && race.speed >= 95) {
+            const gain = Math.round(25 * race.combo * (c.dir < 0 ? 2 : 1) * (dx < 0.8 ? 1.5 : 1));
+            race.overtakes += 1; if (dx < 0.8) c.brakeFlash = 0.5;
+            race.coins += gain;
+            race.combo = Math.min(8, race.combo + 1);
+            race.comboTimer = 3.5;
+            AudioEngine.overtake();
+            AudioEngine.coin();
+            showBanner(`КРУТОЙ ОБГОН +${gain} ₽ (x${race.combo})`, 'callout-pill');
+          }
+        }
+
+        if (c.z < -0.15 || c.z > 1.25) race.cars.splice(i, 1);
+      }
+
+      let warn = false;
+      race.beepCd -= dt;
+      for (let i = race.radars.length - 1; i >= 0; i--) {
+        const r = race.radars[i];
+        r.z -= (race.speed / 100) * 0.42 * dt;
+
+        if (!r.done && r.z > 0.12 && r.z < 0.75) {
+          warn = true;
+          if (race.speed > r.limit && race.beepCd <= 0) {
+            AudioEngine.radar();
+            race.beepCd = Math.max(0.14, r.z * 0.45);
+          }
+        }
+
+        if (!r.done && r.z <= 0.10) {
+          r.done = true;
+          if (Math.round(race.speed) > r.limit + 3) {
+            const over = Math.round(race.speed) - r.limit;
+            const fine = 100 + Math.min(500, over * 10);
+            race.flash = 0.3;
+            race.fines += 1;
+            race.fineCoins += fine;
+            race.combo = 1;
+            const lvl = (over >= 110 || race.speed >= 240 || race.fines >= 4 || race.pursuit) ? 3 : (over > 40 || race.speed >= 180) ? 2 : 1;
+            if (lvl > 1) startPursuit(lvl); else { race.slowTimer = 2.6; race.speed = Math.min(race.speed, 60); }
+            AudioEngine.siren();
+            document.getElementById('sirenOverlay').classList.remove('hidden');
+            showBanner(`ШТРАФ ГАИ: +${over} км/ч → -${fine} ₽${lvl === 3 ? ' • ВЕРТОЛЁТ И ШИПЫ!' : lvl === 2 ? ' • ПОГОНЯ!' : ''}`, 'callout-fine');
+          } else {
+            race.coins += 50;
+            race.cleanPosts++;
+            AudioEngine.coin();
+            showBanner('ПОСТ ГАИ ПРОЙДЕН ЧИСТО +50 ₽', 'callout-good');
+          }
+        }
+
+        if (r.z < -0.15) race.radars.splice(i, 1);
+      }
+
+      document.getElementById('hudSpeed').style.color = warn && race.speed > stage.limit ? '#ef4444' : '';
+      if (updatePolice(dt, st)) return;
+      document.getElementById('gaiBanner').classList.toggle('hidden', !warn);
+      if (warn) {
+        document.getElementById('gaiBanner').textContent = `ВНИМАНИЕ! ПОСТ ГАИ — ЛИМИТ ${stage.limit} КМ/Ч`;
+      }
+
+      if (!race.free && race.dist >= stage.dist) {
+        if (stage.reqOvertakes > 0 && race.overtakes < stage.reqOvertakes) {
+          endRace(false, `Нужно обгонов: ${race.overtakes} из ${stage.reqOvertakes}.`);
+        } else if (stage.noFines && race.fines > 0) {
+          endRace(false, 'Этап требует проезда без штрафов ГАИ!');
+        } else {
+          endRace(true, `Вы прибыли в пункт «${stage.to}»!`);
+        }
+        return;
+      }
+
+      syncRaceHud();
+    }
+
+    function syncRaceHud() {
+      const stage = race.stage;
+      const spd = Math.round(race.speed);
+      document.getElementById('hudSpeed').textContent = spd;
+      document.getElementById('hudGear').textContent = Math.min(6, Math.max(1, Math.floor(spd / 52) + 1));
+      document.getElementById('hudCombo').textContent = `x${race.combo}`;
+      document.getElementById('hudOvertakes').textContent = stage.reqOvertakes > 0 ? `${race.overtakes}/${stage.reqOvertakes}` : race.overtakes;
+      document.getElementById('hudFines').textContent = race.fines;
+      document.getElementById('hudCoins').textContent = `+${Math.max(0, race.coins - race.fineCoins)} ₽`;
+      document.getElementById('missionBox').innerHTML = weatherLine() + policeLine() + '<div style="color:#fbbf24;font-size:10px">МИССИИ</div>' + race.missions.map(m =>
+        `<div style="color:${m.done ? '#34d399' : '#e2e8f0'}">${m.done ? '✓' : '•'} ${m.d.t(m.n)} (${Math.min(m.n, Math.floor(m.d.get(race)))}/${m.n}) +${m.reward}</div>`).join('');
+
+      if (race.free) {
+        document.getElementById('hudRoute').textContent = `${stage.from} → ${stage.to}`;
+        document.getElementById('hudDistText').textContent = `${race.dist.toFixed(1)} км`;
+        document.getElementById('hudDistBar').style.width = `${(race.dist % 1) * 100}%`;
+        document.getElementById('hudTimer').textContent = '∞';
+      } else {
+        const nextCp = race.portals.find(p => !p.passed);
+        if (nextCp) {
+          const remKm = Math.max(0, nextCp.targetDist - race.dist);
+          document.getElementById('hudRoute').textContent = `До «${nextCp.name}»: ${remKm.toFixed(2)} км`;
+        } else {
+          document.getElementById('hudRoute').textContent = `${stage.from} → ${stage.to}`;
+        }
+        document.getElementById('hudDistText').textContent = `${Math.min(stage.dist, race.dist).toFixed(1)} / ${stage.dist.toFixed(1)} км`;
+        document.getElementById('hudDistBar').style.width = `${Math.min(100, (race.dist / stage.dist) * 100)}%`;
+        document.getElementById('hudTimer').textContent = race.timer.toFixed(1);
+      }
+    }
+
+    function endRace(ok, reason) {
+      race.active = false;
+      AudioEngine.updateEngine(0, false);
+      document.getElementById('sirenOverlay').classList.add('hidden');
+      document.getElementById('gaiBanner').classList.add('hidden');
+
+      const stage = race.stage;
+      const bonus = ok && !race.free ? stage.reward : 0;
+      const net = Math.max(0, race.coins + bonus - race.fineCoins);
+      save.coins += net;
+
+      if (ok && !race.free) {
+        AudioEngine.win();
+        // Clear mid-stage checkpoint once stage is finished
+        if (save.activeRun && save.activeRun.stageId === stage.id) {
+          save.activeRun = null;
+        }
+        if (!save.completedStages.includes(stage.id)) save.completedStages.push(stage.id);
+        if (stage.id === save.unlockedStage && stage.id < STAGES.length) {
+          save.unlockedStage = stage.id + 1;
+          selectedStageIdx = stage.id;
+        }
+      }
+      saveData();
+
+      document.getElementById('resTag').textContent = ok ? 'УСПЕХ' : 'НЕУДАЧА';
+      document.getElementById('resTitle').textContent = ok ? (race.free ? 'Отличный заезд!' : `Прибытие: ${stage.to}`) : 'Попробуйте снова';
+      document.getElementById('resSub').textContent = reason + ' • Миссии: ' + race.missions.filter(m => m.done).length + '/3';
+      document.getElementById('resDist').textContent = `${race.dist.toFixed(2)} км`;
+      document.getElementById('resOvertakes').textContent = `${race.overtakes} (+${race.coins} ₽)`;
+      document.getElementById('resStageReward').textContent = `+${bonus} ₽`;
+      document.getElementById('resFines').textContent = `-${race.fineCoins} ₽`;
+      document.getElementById('resTotal').textContent = `+${net} ₽`;
+      document.getElementById('resultModal').classList.remove('hidden');
+    }
+
+    /* =========================================================================
+       7. 2.5D ROAD & CAR RENDERING
+       ========================================================================= */
+    function renderRaceCanvas() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const st = race.stage;
+      const horY = h * 0.40;
+
+      const sky = ctx.createLinearGradient(0, 0, 0, horY);
+      if (st.tod === 'day') { sky.addColorStop(0, '#0284c7'); sky.addColorStop(1, '#bae6fd'); }
+      else if (st.tod === 'sunset') { sky.addColorStop(0, '#1e1b4b'); sky.addColorStop(0.55, '#b45309'); sky.addColorStop(1, '#fbbf24'); }
+      else { sky.addColorStop(0, '#020617'); sky.addColorStop(1, '#1e293b'); }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, horY);
+
+      if (st.theme === 'mountains') {
+        ctx.fillStyle = st.tod === 'night' ? '#0f172a' : '#334155';
+        ctx.beginPath();
+        ctx.moveTo(0, horY);
+        ctx.lineTo(w * 0.2, horY - 85);
+        ctx.lineTo(w * 0.45, horY - 48);
+        ctx.lineTo(w * 0.72, horY - 95);
+        ctx.lineTo(w, horY - 40);
+        ctx.lineTo(w, horY);
+        ctx.closePath();
+        ctx.fill();
+      } else if (st.theme === 'city') {
+        ctx.fillStyle = '#0f172a';
+        [0.16, 0.22, 0.74, 0.80].forEach((bx, idx) => {
+          const bh = 65 + (idx % 2) * 35;
+          ctx.fillRect(w * bx, horY - bh, 24, bh);
+        });
+      }
+
+      const ground = ctx.createLinearGradient(0, horY, 0, h);
+      if (st.theme === 'steppe') {
+        ground.addColorStop(0, st.tod === 'night' ? '#111827' : '#85683f');
+        ground.addColorStop(1, st.tod === 'night' ? '#070b14' : '#5c4627');
+      } else {
+        ground.addColorStop(0, st.tod === 'night' ? '#0f1f1a' : '#2d5a3c');
+        ground.addColorStop(1, st.tod === 'night' ? '#07110e' : '#1b3b26');
+      }
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, horY, w, h - horY);
+
+      const topW = Math.min(w * 0.22, 170);
+      const botW = Math.min(w * 0.94, 780);
+      const cx = w * 0.5;
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(cx - topW * 0.5, horY);
+      ctx.lineTo(cx + topW * 0.5, horY);
+      ctx.lineTo(cx + botW * 0.5, h);
+      ctx.lineTo(cx - botW * 0.5, h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, horY); ctx.lineTo(cx, h);
+      ctx.stroke();
+
+      const frac = race.scroll % 1;
+      for (let i = 0; i < 14; i++) {
+        const t1 = Math.pow((i + frac) / 14, 1.85);
+        const t2 = Math.pow((i + frac + 0.45) / 14, 1.85);
+        if (t1 >= 1) continue;
+        const y1 = horY + t1 * (h - horY);
+        const y2 = horY + Math.min(1, t2) * (h - horY);
+        const w1 = topW + t1 * (botW - topW);
+        const w2 = topW + Math.min(1, t2) * (botW - topW);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = Math.max(1.2, t1 * 4);
+        [-0.24, 0.24].forEach(off => {
+          ctx.beginPath();
+          ctx.moveTo(cx + w1 * off, y1);
+          ctx.lineTo(cx + w2 * off, y2);
+          ctx.stroke();
+        });
+      }
+
+      const proj = (lane, z) => {
+        const d = Math.pow(1 - z, 1.85);
+        const y = horY + d * (h - horY);
+        const rw = topW + d * (botW - topW);
+        return { x: cx + (lane / 4) * rw, y, sc: 0.16 + d * 1.15, rw };
+      };
+
+      // Render rich roadside scenery (yurts, poplars, chaikhana, birches, AZS, road signs)
+      [...race.scenery].sort((a, b) => b.z - a.z).forEach(s => {
+        if (s.z < 0 || s.z > 1) return;
+        const p = proj(s.side * s.offset, s.z);
+        renderSceneryItem(ctx, p.x, p.y, p.sc, s, st.tod === 'night');
+      });
+
+      drawBridge(ctx, proj, w, h);
+      race.radars.forEach(r => {
+        if (r.z < 0 || r.z > 1) return;
+        const p = proj(2.2, r.z);
+        ctx.strokeStyle = r.done ? 'rgba(16,185,129,0.45)' : 'rgba(239,68,68,0.75)';
+        ctx.lineWidth = Math.max(2, 3 * p.sc);
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath();
+        ctx.moveTo(cx - p.rw * 0.5, p.y);
+        ctx.lineTo(cx + p.rw * 0.5, p.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawGaiPost(r, proj);
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(p.sc, p.sc);
+        ctx.fillStyle = '#f8fafc';
+        roundRectPath(ctx, -28, -34, 56, 30, 6);
+        ctx.fill();
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(-28, -22, 56, 8);
+        ctx.fillStyle = Math.floor(Date.now() / 180) % 2 === 0 ? '#ef4444' : '#3b82f6';
+        ctx.fillRect(-14, -39, 28, 5);
+        ctx.restore();
+      });
+
+      [...race.cars].sort((a, b) => b.z - a.z).forEach(c => {
+        if (c.z < -0.05 || c.z > 1) return;
+        const p = proj(c.lane, c.z);
+        renderTrafficVehicle(ctx, p.x, p.y, p.sc, c, st.tod === 'night');
+      });
+
+      drawPolice(ctx, proj, w, h, st);
+      // Render overhead physical checkpoint structures (Customs arches, Overpass bridges, City portals)
+      [...race.portals].sort((a, b) => b.z - a.z).forEach(portal => {
+        if (!portal.spawned || portal.z < -0.08 || portal.z > 1.02) return;
+        const leftEdge = proj(-2.25, portal.z);
+        const rightEdge = proj(2.25, portal.z);
+        const centerPt = proj(0, portal.z);
+        renderCheckpointPortal(ctx, leftEdge.x, rightEdge.x, centerPt.y, centerPt.sc, portal, st.tod === 'night');
+      });
+
+      const pp = proj(race.px, 0.09);
+      const pCar = CARS.find(c => c.id === save.selectedCar) || CARS[0];
+      const pCol = COLORS.find(c => c.id === save.colors[pCar.id]) || COLORS[0];
+      renderPrototypeCar(ctx, pp.x, pp.y, pp.sc * 1.05, pCol, pCar.kind, race.pvx * 0.03 + (race.slip || 0) * 0.22 + Math.sin(performance.now() / 35) * 0.012 * (race.wx ? race.wx.int : 0), input.brake, st.tod === 'night', false);
+      if (race.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, race.flash * 2.5)})`; ctx.fillRect(0, 0, w, h); }
+      drawOfficer(ctx, proj, w, h);
+      drawHeli(ctx, w, h);
+      drawWeather(ctx, w, h);
+      drawFX(ctx, w, h);
+    }
+
+function drawGaiPost(r, proj) {
+      const p = proj(3.0, r.z), f = Math.floor(Date.now() / 150) % 2 === 0;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.sc, p.sc);
+      ctx.fillStyle = '#f8fafc'; roundRectPath(ctx, -34, -30, 68, 26, 6); ctx.fill();
+      ctx.fillStyle = '#1d4ed8'; ctx.fillRect(-34, -16, 68, 7);
+      ctx.fillStyle = f ? '#ef4444' : '#3b82f6'; ctx.fillRect(-14, -36, 12, 6);
+      ctx.fillStyle = f ? '#3b82f6' : '#ef4444'; ctx.fillRect(2, -36, 12, 6);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(-26, -6, 10, 10); ctx.fillRect(16, -6, 10, 10);
+      ctx.fillStyle = '#070b14'; ctx.font = '900 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('ГАИ', 0, -21);
+      ctx.fillStyle = '#1e3a8a'; ctx.fillRect(-54, -42, 10, 24); ctx.fillStyle = '#fde68a'; ctx.fillRect(-52, -50, 6, 8);
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-44, -38); ctx.lineTo(-32 + (f ? 5 : 0), -58); ctx.stroke();
+      ctx.restore();
+      if (!r.done && r.z + 0.22 <= 1) {
+        const s = proj(-2.5, r.z + 0.22);
+        ctx.save(); ctx.translate(s.x, s.y); ctx.scale(s.sc, s.sc);
+        ctx.fillStyle = '#64748b'; ctx.fillRect(-2, -40, 4, 40);
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -52, 18, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 5; ctx.stroke();
+        ctx.fillStyle = '#070b14'; ctx.font = '900 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(r.limit, 0, -52);
+        ctx.restore();
+      }
+    }
+
+    function renderCheckpointPortal(c, leftX, rightX, groundY, sc, portal, night) {
+      const spanW = rightX - leftX;
+      const archH = Math.max(26, 118 * sc);
+      const deckH = Math.max(7, 22 * sc);
+      const topY = groundY - archH;
+      const midX = (leftX + rightX) * 0.5;
+
+      c.save();
+
+      // Ground checkpoint stripe across all lanes
+      c.strokeStyle = portal.passed ? 'rgba(16, 185, 129, 0.65)' : 'rgba(251, 191, 36, 0.8)';
+      c.lineWidth = Math.max(2, 4 * sc);
+      c.setLineDash([10 * sc, 8 * sc]);
+      c.beginPath();
+      c.moveTo(leftX + spanW * 0.08, groundY);
+      c.lineTo(rightX - spanW * 0.08, groundY);
+      c.stroke();
+      c.setLineDash([]);
+
+      // Left and right concrete/steel pillars
+      const pillarW = Math.max(6, 16 * sc);
+      c.fillStyle = portal.kind === 'customs' ? '#cbd5e1' : '#475569';
+      c.fillRect(leftX - pillarW * 0.5, topY, pillarW, archH);
+      c.fillRect(rightX - pillarW * 0.5, topY, pillarW, archH);
+
+      // Customs booths & red-white barriers on shoulders
+      if (portal.kind === 'customs') {
+        const boothW = Math.max(12, 34 * sc);
+        const boothH = Math.max(14, 42 * sc);
+        c.fillStyle = '#1e3a8a';
+        c.fillRect(leftX - boothW - 4 * sc, groundY - boothH, boothW, boothH);
+        c.fillRect(rightX + 4 * sc, groundY - boothH, boothW, boothH);
+        c.fillStyle = '#fef08a';
+        c.fillRect(leftX - boothW, groundY - boothH * 0.72, boothW * 0.7, boothH * 0.3);
+        c.fillRect(rightX + 8 * sc, groundY - boothH * 0.72, boothW * 0.7, boothH * 0.3);
+      }
+
+      // Main overhead bridge deck / truss
+      c.fillStyle = portal.kind === 'customs' ? '#1d4ed8' : '#334155';
+      c.fillRect(leftX - pillarW * 0.6, topY, spanW + pillarW * 1.2, deckH);
+      c.fillStyle = portal.passed ? '#10b981' : '#f59e0b';
+      c.fillRect(leftX - pillarW * 0.6, topY + deckH - Math.max(2, 4 * sc), spanW + pillarW * 1.2, Math.max(2, 4 * sc));
+
+      // Illuminated highway gantry signboard with checkpoint name
+      const signW = Math.min(spanW * 0.84, Math.max(120, 310 * sc));
+      const signH = Math.max(16, 36 * sc);
+      const signX = midX - signW * 0.5;
+      const signY = topY - signH * 0.42;
+
+      c.fillStyle = portal.kind === 'customs' ? '#047857' : '#1e40af';
+      roundRectPath(c, signX, signY, signW, signH, Math.max(3, 6 * sc));
+      c.fill();
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = Math.max(1, 2 * sc);
+      c.stroke();
+
+      // Overhead lamps glow
+      if (night || portal.kind === 'customs') {
+        c.fillStyle = 'rgba(254, 240, 138, 0.22)';
+        [-0.25, 0, 0.25].forEach(off => {
+          const lx = midX + spanW * off;
+          c.beginPath();
+          c.moveTo(lx - 4 * sc, topY + deckH);
+          c.lineTo(lx - 26 * sc, groundY);
+          c.lineTo(lx + 26 * sc, groundY);
+          c.lineTo(lx + 4 * sc, topY + deckH);
+          c.closePath();
+          c.fill();
+        });
+      }
+
+      // Checkpoint title text on gantry sign
+      const fontSize = Math.max(8, Math.round(13 * sc));
+      c.font = `900 ${fontSize}px system-ui, sans-serif`;
+      c.fillStyle = '#ffffff';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(portal.name, midX, signY + signH * 0.52);
+
+      c.restore();
+    }
+
+    function renderSceneryItem(c, x, y, sc, s, night) {
+      c.save();
+      c.translate(x, y);
+      c.scale(sc, sc);
+      if (s.kind === 'poplar' || s.kind === 'birch') {
+        c.fillStyle = s.kind === 'birch' ? '#e2e8f0' : '#451a03';
+        c.fillRect(-4, -52, 8, 52);
+        c.fillStyle = s.kind === 'birch' ? (night ? '#14532d' : '#22c55e') : (night ? '#064e3b' : '#15803d');
+        c.beginPath();
+        c.ellipse(0, -64, s.kind === 'birch' ? 24 : 15, s.kind === 'birch' ? 32 : 44, 0, 0, Math.PI * 2);
+        c.fill();
+      } else if (s.kind === 'yurt') {
+        c.fillStyle = night ? '#cbd5e1' : '#f8fafc';
+        c.beginPath();
+        c.arc(0, -14, 34, Math.PI, 0);
+        c.lineTo(34, 0);
+        c.lineTo(-34, 0);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#dc2626';
+        c.lineWidth = 3;
+        c.beginPath(); c.moveTo(-33, -12); c.lineTo(33, -12); c.stroke();
+        c.fillStyle = '#78350f';
+        c.fillRect(-8, -22, 16, 22);
+      } else if (s.kind === 'chaikhana' || s.kind === 'azs' || s.kind === 'villageHouse') {
+        c.fillStyle = s.kind === 'azs' ? '#1e293b' : '#92400e';
+        c.fillRect(-45, -42, 90, 42);
+        c.fillStyle = s.kind === 'azs' ? '#f59e0b' : '#dc2626';
+        c.fillRect(-52, -52, 104, 12);
+        c.fillStyle = '#fef08a';
+        c.fillRect(-30, -28, 22, 14);
+        c.fillRect(8, -28, 22, 14);
+      } else if (s.kind === 'roadSign' || s.kind === 'billboard') {
+        c.fillStyle = '#64748b';
+        c.fillRect(-24, -46, 4, 46);
+        c.fillRect(20, -46, 4, 46);
+        c.fillStyle = '#1d4ed8';
+        roundRectPath(c, -36, -68, 72, 26, 4);
+        c.fill();
+        c.strokeStyle = '#ffffff';
+        c.lineWidth = 2;
+        c.stroke();
+        c.fillStyle = '#ffffff';
+        c.font = '800 10px system-ui, sans-serif';
+        c.textAlign = 'center';
+        c.fillText(s.label.toUpperCase(), 0, -52);
+      } else {
+        // Kilometer post or steppe scrub
+        c.fillStyle = '#f8fafc';
+        c.fillRect(-4, -22, 8, 22);
+        c.fillStyle = '#1d4ed8';
+        c.fillRect(-4, -22, 8, 7);
+      }
+      c.restore();
+    }
+
+    function blinker(c, dir, hx, y, s) {
+      if (!dir || Math.floor(Date.now() / 160) % 2) return;
+      const x = dir < 0 ? -hx : hx;
+      c.save(); c.shadowColor = '#fbbf24'; c.shadowBlur = 18; c.fillStyle = '#fbbf24'; c.fillRect(x - 7 * s, y - 5 * s, 14 * s, 10 * s);
+      c.fillStyle = 'rgba(251,191,36,.3)'; c.beginPath(); c.arc(x, y, 16 * s, 0, 7); c.fill(); c.restore();
+    }
+
+    function yawB(car) { return car.dir < 0 ? 99 : (car.shifting && car.signalTimer <= 0 ? Math.sign(car.destLane - car.lane) * 2 : 0); }
+
+    function pickModel(k) {
+      const r = Math.random();
+      if (k === 'suv') return r < .3 ? 'rav4' : r < .55 ? 'cruiser' : r < .8 ? 'niva' : 'gelik';
+      const a = ['vaz2107', 'vaz2107', 'priora', 'priora', 'granta', 'granta', 'kalina', 'solaris', 'solaris', 'golf', 'w124', 'camry35', 'audiA4', 'bmwE60', 'sClass'];
+      return a[Math.floor(Math.random() * a.length)];
+    }
+    function pickModelOld(k) {
+      if (k === 'suv') return Math.random() < .45 ? 'gelik' : 'suv';
+      const a = ['vaz2107', 'vaz2107', 'priora', 'priora', 'camry35', 'audiA4', 'bmwE60', 'sClass'];
+      return a[Math.floor(Math.random() * a.length)];
+    }
+
+    function renderTrafficVehicle(c, x, y, sc, car, night) {
+      if ((car.kind === 'truck' || car.kind === 'sprinter') && ensure3D()) {
+        const tr = car.kind === 'truck', sp = carSprite(tr ? 'truck' : 'van', car.color, car.brakeFlash > 0, yawB(car)), b = sp.bb;
+        const k = (car.w * (tr ? 100 : 96)) / Math.max(10, b[2] - b[0]);
+        c.save(); c.translate(x, y); c.scale(sc, sc);
+        c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(0, 3, car.w * 52, 8, 0, 0, 7); c.fill();
+        c.drawImage(sp, -(b[0] + b[2]) / 2 * k, 4 - b[3] * k, 260 * k, 170 * k);
+        blinker(c, car.signalDir, car.w * 48, tr ? -30 : -26, 1.3);
+        c.restore();
+        return;
+      }
+      if (car.kind === 'sedan' || car.kind === 'suv') {
+        window.YAWB = yawB(car); renderPrototypeCar(c, x, y, sc * 0.8, { main: car.color, dark: shade(car.color, -0.55) }, car.m3 || (car.m3 = pickModel(car.kind)), 0, car.brakeFlash > 0, night, false);
+        if (car.signalDir !== 0 && Math.floor(Date.now() / 160) % 2 === 0) {
+          c.save(); c.translate(x, y); c.scale(sc, sc); blinker(c, car.signalDir, 36, -26, 1.3); c.restore();
+        }
+        return;
+      }
+      c.save();
+      c.translate(x, y);
+      c.scale(sc, sc);
+      const hw = car.w * 48;
+      const hh = car.h * 60;
+      const blinkOn = Math.floor(Date.now() / 160) % 2 === 0;
+
+      // Ground shadow
+      c.fillStyle = 'rgba(0,0,0,0.48)';
+      roundRectPath(c, -hw - 3, -5, (hw + 3) * 2, 14, 5);
+      c.fill();
+
+      // Tires
+      c.fillStyle = '#070b14';
+      c.fillRect(-hw + 2, -8, 11, 14);
+      c.fillRect(hw - 13, -8, 11, 14);
+
+      if (car.kind === 'truck') {
+        // Long-haul cargo trailer (KamAZ / Volvo FH)
+        c.fillStyle = '#cbd5e1';
+        roundRectPath(c, -hw, -hh, hw * 2, hh - 10, 5);
+        c.fill();
+        c.strokeStyle = '#64748b';
+        c.lineWidth = 2;
+        c.strokeRect(-hw + 4, -hh + 6, hw * 2 - 8, hh - 22);
+        // Rear doors seam + mudflaps
+        c.beginPath(); c.moveTo(0, -hh + 6); c.lineTo(0, -16); c.stroke();
+        c.fillStyle = '#0f172a';
+        c.fillRect(-hw + 4, -10, 14, 8);
+        c.fillRect(hw - 18, -10, 14, 8);
+        // Top marker lights
+        c.fillStyle = '#ef4444';
+        c.fillRect(-hw + 5, -hh + 2, 6, 4);
+        c.fillRect(hw - 11, -hh + 2, 6, 4);
+      } else if (car.kind === 'sprinter') {
+        // Intercity minibus (Sprinter / Gazelle)
+        c.fillStyle = car.color;
+        roundRectPath(c, -hw, -hh, hw * 2, hh - 5, 7);
+        c.fill();
+        c.fillStyle = '#0f172a';
+        roundRectPath(c, -hw * 0.78, -hh + 8, hw * 1.56, hh * 0.34, 4);
+        c.fill();
+      } else {
+        // SUV or Sedan
+        c.fillStyle = car.color;
+        roundRectPath(c, -hw, -hh, hw * 2, hh - 4, 7);
+        c.fill();
+        c.fillStyle = '#0f172a';
+        roundRectPath(c, -hw * 0.74, -hh + 6, hw * 1.48, hh * 0.36, 5);
+        c.fill();
+      }
+
+      // Brake lights (bright glow if blocker taps brakes!)
+      const brakingNow = car.brakeFlash > 0;
+      c.fillStyle = brakingNow ? '#ff1e1e' : '#dc2626';
+      c.fillRect(-hw + 4, -17, 13, 6);
+      c.fillRect(hw - 17, -17, 13, 6);
+
+      // Amber turn signals (Поворотники) when changing lanes!
+      if (car.signalDir !== 0 && blinkOn) {
+        c.fillStyle = '#fbbf24';
+        if (car.signalDir < 0) c.fillRect(-hw + 2, -23, 10, 6);
+        if (car.signalDir > 0) c.fillRect(hw - 12, -23, 10, 6);
+      }
+
+      c.restore();
+    }
+
+    function shade(hex, a) {
+      const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, t = a < 0 ? 0 : 255, p = Math.abs(a);
+      return `rgb(${Math.round((t - r) * p + r)},${Math.round((t - g) * p + g)},${Math.round((t - b) * p + b)})`;
+    }
+
+    function drawPlatform(c, x, y, sc) {
+      c.save(); c.translate(x, y); c.scale(sc, sc);
+      const g = c.createRadialGradient(0, 6, 10, 0, 6, 80);
+      g.addColorStop(0, '#64748b'); g.addColorStop(1, '#1e293b');
+      c.fillStyle = g; c.beginPath(); c.ellipse(0, 8, 78, 18, 0, 0, 7); c.fill();
+      c.strokeStyle = '#f59e0b'; c.lineWidth = 2.5; c.stroke();
+      c.restore();
+    }
+
+    const CAR_PROF = {
+      vaz2107: { w: 78, bh: 26, cw: .72, ch: 20, tp: .12, tail: 'box' },
+      priora: { w: 78, bh: 24, cw: .74, ch: 17, tp: .28, tail: 'drop' },
+      camry35: { w: 84, bh: 26, cw: .74, ch: 18, tp: .26, tail: 'drop', ex: 2 },
+      audiA4: { w: 82, bh: 25, cw: .72, ch: 18, tp: .28, tail: 'bar', sp: 1, ex: 2 },
+      bmwE60: { w: 84, bh: 26, cw: .72, ch: 18, tp: .26, tail: 'drop', ex: 2 },
+      sClass: { w: 90, bh: 29, cw: .74, ch: 20, tp: .22, tail: 'bar' },
+      testarossa: { w: 98, bh: 24, cw: .62, ch: 14, tp: .4, tail: 'grille', ex: 4 },
+      suv: { w: 80, bh: 30, cw: .78, ch: 22, tp: .12, tail: 'box' }
+    };
+
+    /* ===== 3D (three.js): процедурные модели авто, подиум-шоурум и спрайты для трассы ===== */
+    const CP3 = {
+      vaz2107: { L: 4.2, W: 1.65, H: .62, c0: -1.0, c1: .75, ch: .55, sl: .25 },
+      priora: { L: 4.35, W: 1.68, H: .62, c0: -1.2, c1: .7, ch: .52, sl: .5, fh: .6 },
+      camry35: { L: 4.85, W: 1.84, H: .62, c0: -1.2, c1: .85, ch: .47, sl: .62, fh: .5 },
+      audiA4: { L: 4.55, W: 1.78, H: .6, c0: -1.1, c1: .75, ch: .5, sl: .5, fh: .58 },
+      bmwE60: { L: 4.85, W: 1.82, H: .64, c0: -1.2, c1: .8, ch: .5, sl: .55 },
+      sClass: { L: 5.2, W: 1.9, H: .72, c0: -1.3, c1: .95, ch: .55, sl: .45 },
+      testarossa: { L: 4.5, W: 2.0, H: .5, c0: -1.9, c1: .6, ch: .38, sl: .55, sr: .7, sp: 1 },
+      suv: { L: 4.5, W: 1.85, H: .85, c0: -1.6, c1: .9, ch: .6, sl: .2 },
+      gelik: { L: 4.6, W: 1.85, H: .7, c0: -2.2, c1: .55, ch: .55, sl: .05, fh: .9 },
+      niva: { L: 3.7, W: 1.68, H: .78, c0: -1.3, c1: .45, ch: .5, sl: .08, fh: .8 },
+      kalina: { L: 3.9, W: 1.7, H: .6, c0: -1.65, c1: .55, ch: .5, sl: .5, fh: .58 },
+      granta: { L: 4.27, W: 1.7, H: .6, c0: -1.15, c1: .7, ch: .5, sl: .5, fh: .58 },
+      solaris: { L: 4.4, W: 1.73, H: .6, c0: -1.15, c1: .75, ch: .5, sl: .55, fh: .55 },
+      rav4: { L: 4.5, W: 1.84, H: .78, c0: -1.9, c1: .7, ch: .52, sl: .35, fh: .62 },
+      cruiser: { L: 4.95, W: 1.95, H: .9, c0: -2.1, c1: .8, ch: .55, sl: .15, fh: .78 },
+      w124: { L: 4.74, W: 1.74, H: .64, c0: -1.2, c1: .8, ch: .5, sl: .35, fh: .6 },
+      golf: { L: 4.15, W: 1.74, H: .6, c0: -1.8, c1: .6, ch: .5, sl: .45, fh: .55 }
+    };
+    let H3 = null, sprR, sprScene, sprCam, showR, showScene, showCam;
+    const SHOW = { key: '', car: null, root: null }, SPR = {};
+
+    function addLights(s) {
+      s.add(new THREE.HemisphereLight(0xffffff, 0x445566, .85));
+      const d = new THREE.DirectionalLight(0xffffff, .95); d.position.set(-4, 8, 6); s.add(d);
+    }
+
+    function ensure3D() {
+      if (H3 !== null) return H3;
+      try {
+        if (!window.THREE) throw 0;
+        sprR = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+        sprR.setSize(260, 170);
+        sprScene = new THREE.Scene(); addLights(sprScene);
+        sprCam = new THREE.PerspectiveCamera(14, 260 / 170, .1, 100); sprCam.position.set(-8, 2.4, 0); sprCam.lookAt(0, .62, 0);
+        showR = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        showR.setSize(640, 400);
+        showScene = new THREE.Scene(); addLights(showScene);
+        showCam = new THREE.PerspectiveCamera(32, 1.6, .1, 100); showCam.position.set(0, 3.6, 10.5); showCam.lookAt(0, .5, 0);
+        const root = new THREE.Group(); SHOW.root = root; showScene.add(root);
+        const pm = (c, s) => new THREE.MeshPhongMaterial({ color: c, shininess: s || 60 });
+        const add = (r1, r2, h, y, c, s) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 8), pm(c, s)); m.position.y = y; m.rotation.y = Math.PI / 8; root.add(m); };
+        add(3.9, 4.1, 1.3, -.65, 0xd1d5db); add(3.55, 3.55, .06, .01, 0x374151); add(3.4, 3.4, .08, .04, 0xf1f5f9, 120);
+        H3 = true;
+      } catch (e) { H3 = false; }
+      return H3;
+    }
+
+    let ENVT = null;
+    function getEnv() {
+      if (ENVT) return ENVT;
+      const mk = (a, b) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, 64, 64); x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(8, 14, 48, 6); return c; };
+      const sd = mk('#d6e8ff', '#3a3f4a'), up = mk('#f2f8ff', '#cfe3ff'), dn = mk('#1b1f26', '#1b1f26');
+      ENVT = new THREE.CubeTexture([sd, sd, up, dn, sd, sd]); ENVT.needsUpdate = true;
+      return ENVT;
+    }
+
+    function buildCar3D(kind, hex, brk) {
+      const P = CP3[kind] || CP3.priora, g = new THREE.Group(), y0 = kind === 'gelik' || kind === 'cruiser' ? .36 : (kind === 'niva' || kind === 'rav4') ? .33 : .28, top = y0 + P.H, L = P.L, W = P.W, hL = L / 2, hW = W / 2, E = getEnv();
+      const body = new THREE.MeshPhysicalMaterial({ color: hex, metalness: .55, roughness: .32, clearcoat: 1, clearcoatRoughness: .08, envMap: E });
+      const glass = new THREE.MeshStandardMaterial({ color: 0x04080f, metalness: .9, roughness: .1, envMap: E });
+      const chrome = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 1, roughness: .15, envMap: E });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x0d1015, metalness: .2, roughness: .7 });
+      const mat = c => new THREE.MeshBasicMaterial({ color: c });
+      const box = (w, h, d, m, x, y, z, rz) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, z); if (rz) me.rotation.z = rz; g.add(me); return me; };
+      const slab = (x1, y1, x2, y2, t, m, z) => box(Math.hypot(x2 - x1, y2 - y1), t, .05, m, (x1 + x2) / 2, (y1 + y2) / 2, z, Math.atan2(y2 - y1, x2 - x1));
+      const ext = (sh, d, m, bev) => { const geo = new THREE.ExtrudeGeometry(sh, { depth: d, curveSegments: 8, bevelEnabled: !!bev, bevelSize: .05, bevelThickness: .05, bevelSegments: 3 }); geo.translate(0, 0, -d / 2); g.add(new THREE.Mesh(geo, m)); };
+      const poly = pts => { const s = new THREE.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1])); return s; };
+      const fh = P.fh || .62;
+      const bs = new THREE.Shape();
+      bs.moveTo(-hL, y0 + .05); bs.lineTo(-hL, y0 + P.H * .75); bs.quadraticCurveTo(-hL, top, -hL + .4, top); bs.lineTo(hL - 1.05, top);
+      bs.quadraticCurveTo(hL - .25, top - .02, hL, y0 + P.H * fh); bs.lineTo(hL, y0 + .05); bs.lineTo(-hL, y0 + .05);
+      if (kind === 'gelik') { const q = poly([[-hL, y0 + .05], [-hL, top], [hL - .05, top], [hL, top - .06], [hL, y0 + .05]]); ext(q, W, body, 0); } else ext(bs, W - .1, body, 1);
+      const c0 = P.c0, c1 = P.c1, ch = P.ch, sr = P.sr || P.sl, sf = P.sl * (kind === 'vaz2107' ? 1.1 : 1.4), zc = W * .43;
+      ext(poly([[c0, top - .02], [c0 + sr, top + ch], [c1 - sf, top + ch], [c1, top - .02]]), W * .86, glass);
+      box(c1 - sf - c0 - sr + .1, .06, W * .86, body, (c0 + sr + c1 - sf) / 2, top + ch + .02, 0);
+      const trim = ['vaz2107', 'camry35', 'sClass', 'bmwE60'].includes(kind) ? chrome : dark;
+      const wr = kind === 'testarossa' ? .36 : (kind === 'gelik' || kind === 'cruiser') ? .38 : (kind === 'niva' || kind === 'rav4') ? .36 : .34;
+      [-1, 1].forEach(s => {
+        slab(c0, top, c0 + sr, top + ch, .07, body, s * zc); slab(c1, top, c1 - sf, top + ch, .09, body, s * zc);
+        box(.07, ch, .05, body, (c0 + c1) / 2 - .05, top + ch / 2, s * zc);
+        box(c1 - c0, .025, .04, trim, (c0 + c1) / 2, top + .01, s * (hW + .02));
+        box(L * .62, .1, .04, dark, 0, y0 + .04, s * (hW - .02));
+        [c0 + .35, (c0 + c1) / 2 - .05, c1 - .25].forEach(x => box(.02, P.H * .8, .03, dark, x, y0 + P.H * .45, s * (hW + .01)));
+        box(.16, .03, .04, chrome, (c0 + c1) / 2 + .35, top - .12, s * (hW + .02));
+        box(.14, .1, .2, body, c1 - .2, top + .08, s * (hW + .1));
+        if (kind === 'testarossa') for (let i = 0; i < 4; i++) box(1.0, .025, .03, dark, -.2, y0 + P.H * .35 + i * .07, s * (hW + .04));
+      });
+      const tire = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: .9 });
+      [hL - .95, -hL + .95].forEach(x => [-1, 1].forEach(s => {
+        const z = s * (hW - .12), rot = m => { m.rotation.x = Math.PI / 2; return m; };
+        const arch = rot(new THREE.Mesh(new THREE.CylinderGeometry(wr + .08, wr + .08, .3, 20), dark)); arch.position.set(x, wr + .02, z); g.add(arch);
+        const t = rot(new THREE.Mesh(new THREE.CylinderGeometry(wr, wr, .26, 22), tire)); t.position.set(x, wr, z); g.add(t);
+        const r = rot(new THREE.Mesh(new THREE.CylinderGeometry(wr * .68, wr * .68, .28, 18), kind === 'vaz2107' ? chrome : dark)); r.position.set(x, wr, z); g.add(r);
+        if (kind !== 'vaz2107') for (let k = 0; k < 5; k++) box(wr * .64, .05, .04, chrome, x, wr, z + s * .14, k * 1.2566).position.set(x, wr, z + s * .14);
+      }));
+      const hy = y0 + P.H * .5, hl = mat(0xfff6cf), tl = mat(brk ? 0xff2a2a : 0x9b1212), amb = mat(0xd97706), vz = kind === 'vaz2107';
+      [hL + .03, -hL - .03].forEach(x => box(.12, vz ? .14 : .2, W - .06, vz ? chrome : dark, x, y0 + .1, 0));
+      [-1, 1].forEach(s => {
+        if (kind === 'testarossa') {
+          box(.04, .06, .36, hl, hL - .02, y0 + P.H * .78, s * (hW - .42));
+          [-.55, -.4].forEach(o => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .04, 14), tl); c.rotation.z = Math.PI / 2; c.position.set(-hL - .03, hy, s * Math.abs(o)); g.add(c); });
+        } else if (vz) {
+          box(.05, .2, .32, chrome, hL + .01, hy, s * (hW - .3)); box(.06, .15, .26, hl, hL + .03, hy, s * (hW - .3));
+          box(.06, .17, .32, tl, -hL - .02, hy + .02, s * (hW - .28)); box(.07, .05, .32, amb, -hL - .02, hy - .1, s * (hW - .28));
+        } else {
+          if (kind === 'gelik') {
+            const c = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .06, 18), hl); c.rotation.z = Math.PI / 2; c.position.set(hL + .02, hy + .04, s * (hW - .28)); g.add(c);
+            box(.07, .07, .07, amb, hL - .5, top + .02, s * (hW - .12)); box(.08, .2, .1, tl, -hL - .02, hy, s * (hW - .12));
+          } else if (kind === 'priora' || kind === 'camry35' || kind === 'audiA4') {
+          const pr = kind === 'priora', cm = kind === 'camry35', zz = s * (hW - .3);
+          const hm = new THREE.Mesh(new THREE.BoxGeometry(.07, cm ? .1 : .15, pr ? .5 : cm ? .52 : .46), hl);
+          hm.position.set(hL + .01, hy + .06, zz); hm.rotation.y = cm ? s * -.35 : 0; g.add(hm);
+          box(.05, .02, pr ? .5 : .46, chrome, hL + .01, hy + .15, zz);
+          box(.25, cm ? .08 : .12, .03, hl, hL - .15, hy + .06, s * (hW + .005));
+          const fg = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .04, 12), hl); fg.rotation.z = Math.PI / 2; fg.position.set(hL + .02, y0 + .14, s * (hW - .22)); g.add(fg);
+          box(.06, .14, .46, tl, -hL - .02, y0 + P.H * .6, zz);
+        } else { box(.06, .12, kind === 'priora' ? .4 : .34, hl, hL + .02, hy + .02, s * (hW - .3)); box(.06, .13, .42, tl, -hL - .02, y0 + P.H * .6, s * (hW - .3)); }
+          box(.2, .1, .03, tl, -hL + .1, y0 + P.H * .6, s * (hW + .01));
+          if (kind === 'bmwE60') { const r = new THREE.Mesh(new THREE.TorusGeometry(.06, .012, 6, 16), hl); r.rotation.y = Math.PI / 2; r.position.set(hL + .05, hy + .02, s * (hW - .3)); g.add(r); }
+        }
+      });
+      if (vz) { box(.05, .2, .55, chrome, hL + .01, hy, 0); for (let i = -2; i <= 2; i++) box(.06, .18, .025, dark, hL + .03, hy, i * .1); }
+      else if (kind === 'audiA4') {
+        box(.05, .3, .68, chrome, hL, hy - .02, 0); box(.06, .26, .62, dark, hL + .01, hy - .02, 0);
+        [-.08, 0, .08].forEach(y => box(.07, .012, .6, chrome, hL + .02, hy - .02 + y, 0)); box(.05, .1, .62, dark, hL, y0 + .2, 0);
+        [-.09, -.03, .03, .09].forEach(z => { const r = new THREE.Mesh(new THREE.TorusGeometry(.05, .01, 6, 16), chrome); r.rotation.y = Math.PI / 2; r.position.set(hL + .05, hy - .02, z); g.add(r); });
+      } else if (kind === 'bmwE60') [-.13, .13].forEach(z => { box(.05, .2, .22, chrome, hL, hy - .02, z); box(.06, .17, .18, dark, hL + .01, hy - .02, z); });
+      else if (kind === 'camry35') { box(.05, .07, .7, chrome, hL, hy + .07, 0); box(.05, .17, .74, dark, hL, hy - .08, 0); box(.06, .03, .7, chrome, hL + .01, hy, 0); }
+      else if (kind === 'sClass') {
+        box(.06, .22, .75, chrome, hL, hy, 0); box(.07, .18, .69, dark, hL + .01, hy, 0);
+        const r = new THREE.Mesh(new THREE.TorusGeometry(.07, .012, 6, 18), chrome); r.rotation.y = Math.PI / 2; r.position.set(hL + .06, hy + .02, 0); g.add(r);
+      } else if (kind === 'testarossa') box(.05, .14, .95, dark, hL + .01, y0 + P.H * .4, 0);
+      else if (kind === 'gelik') {
+        box(.05, .26, .62, dark, hL, hy, 0); [-.08, 0, .08].forEach(y => box(.06, .025, .58, chrome, hL + .02, hy + y, 0));
+        const r = new THREE.Mesh(new THREE.TorusGeometry(.06, .012, 6, 18), chrome); r.rotation.y = Math.PI / 2; r.position.set(hL + .05, hy + .12, 0); g.add(r);
+      } else if (kind === 'priora') {
+        box(.05, .06, .3, chrome, hL + .01, hy + .06, 0); box(.06, .02, .62, chrome, hL + .01, hy - .02, 0); box(.05, .13, .7, dark, hL, hy - .1, 0);
+      } else box(.05, .14, .5, dark, hL + .01, hy - .05, 0);
+      const ex = { camry35: 2, audiA4: 2, bmwE60: 2, sClass: 2, testarossa: 4 }[kind] || 0;
+      for (let i = 0; i < ex; i++) { const e = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .1, 10), chrome); e.rotation.z = Math.PI / 2; e.position.set(-hL - .08, y0 + .08, ex === 4 ? [-.55, -.4, .4, .55][i] : [-.55, .55][i]); g.add(e); }
+      if (kind === 'testarossa') box(.04, .2, W * .8, dark, -hL - .01, hy, 0).renderOrder = -1;
+      const wp = mat(0xf8fafc);
+      box(.03, .12, .5, wp, -hL - .1, y0 + (kind === 'gelik' ? .1 : .34), 0); box(.03, .12, .5, wp, hL + .1, y0 + .3, 0);
+      if (kind === 'gelik') {
+        const sp = new THREE.Mesh(new THREE.CylinderGeometry(.33, .33, .2, 22), tire); sp.rotation.z = Math.PI / 2; sp.position.set(-hL - .18, y0 + .68, 0); g.add(sp);
+        const cv = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .04, 22), dark); cv.rotation.z = Math.PI / 2; cv.position.set(-hL - .3, y0 + .68, 0); g.add(cv);
+        [hL - .95, -hL + .95].forEach(x => [-1, 1].forEach(s => box(.9, .06, .1, dark, x, wr * 2 + .04, s * (hW + .02))));
+        box(.06, .42, W * .9, body, -hL - .02, top + .23, 0); box(c1 - c0, .04, .06, dark, (c0 + c1) / 2, top + ch + .04, hW - .02); box(c1 - c0, .04, .06, dark, (c0 + c1) / 2, top + ch + .04, -hW + .02);
+        [-1, 1].forEach(s => box(L * .55, .05, .12, dark, 0, y0 - .02, s * (hW + .02)));
+      }
+      if (kind === 'cruiser' || kind === 'rav4' || kind === 'niva') {
+        box(c1 - c0 - .5, .04, W * .72, dark, (c0 + c1) / 2, top + ch + .1, 0);
+        [-.3, .3].forEach(o => box(.05, .06, W * .8, dark, (c0 + c1) / 2 + o * 2, top + ch + .08, 0));
+      }
+      if (P.sp) box(.25, .04, W * .7, body, -hL + .15, top + .12, 0);
+      return g;
+    }
+
+    function buildCar3DOld(kind, hex, brk) {
+      const P = CP3[kind] || CP3.priora, g = new THREE.Group(), y0 = .28, top = y0 + P.H, L = P.L, W = P.W;
+      const body = new THREE.MeshPhongMaterial({ color: hex, shininess: 90, specular: 0x888888 });
+      const glass = new THREE.MeshPhongMaterial({ color: 0x0b1220, shininess: 120, specular: 0xaaaaaa });
+      const dark = new THREE.MeshPhongMaterial({ color: 0x111418, shininess: 30 });
+      const ext = (pts, d, m, bev) => {
+        const s = new THREE.Shape(); pts.forEach((p, i) => i ? s.lineTo(p[0], p[1]) : s.moveTo(p[0], p[1]));
+        const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: !!bev, bevelSize: .05, bevelThickness: .05, bevelSegments: 2 });
+        geo.translate(0, 0, -d / 2); g.add(new THREE.Mesh(geo, m));
+      };
+      const box = (w, h, d, m, x, y, z) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, z); g.add(me); };
+      ext([[-L / 2, y0], [-L / 2, y0 + P.H * .8], [-L / 2 + .45, top], [L / 2 - 1, top], [L / 2, y0 + P.H * .68], [L / 2, y0]], W - .1, body, 1);
+      const cs = P.sl;
+      ext([[P.c0, top - .02], [P.c0 + cs, top + P.ch], [P.c1 - cs * 1.3, top + P.ch], [P.c1, top - .02]], W * .86, glass);
+      box(P.c1 - P.c0 - cs * 2.3, .05, W * .84, body, (P.c0 + P.c1) / 2 - .15 * cs, top + P.ch + .02, 0);
+      const tire = new THREE.MeshPhongMaterial({ color: 0x0a0a0a }), rim = new THREE.MeshPhongMaterial({ color: 0xd1d5db, shininess: 100 });
+      [L / 2 - .95, -L / 2 + .95].forEach(x => [-1, 1].forEach(s => {
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .26, 20), tire); t.rotation.x = Math.PI / 2; t.position.set(x, .34, s * (W / 2 - .1)); g.add(t);
+        const r = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .28, 10), rim); r.rotation.x = Math.PI / 2; r.position.copy(t.position); g.add(r);
+      }));
+      const tl = new THREE.MeshBasicMaterial({ color: brk ? 0xff2a2a : 0x9b1212 }), hl = new THREE.MeshBasicMaterial({ color: 0xfff8d0 });
+      [-1, 1].forEach(s => {
+        box(.06, .13, .42, tl, -L / 2 - .02, y0 + P.H * .6, s * (W / 2 - .3));
+        box(.06, .12, .3, hl, L / 2 + .02, y0 + P.H * .5, s * (W / 2 - .28));
+        if (kind === 'testarossa') for (let i = 0; i < 3; i++) box(.9, .03, .04, dark, -.2, y0 + P.H * .4 + i * .08, s * (W / 2 + .04));
+      });
+      box(.1, .2, W - .05, dark, -L / 2 - .03, y0 + .1, 0); box(.1, .2, W - .05, dark, L / 2 + .03, y0 + .1, 0);
+      box(.03, .12, .5, new THREE.MeshBasicMaterial({ color: 0xf8fafc }), -L / 2 - .09, y0 + .32, 0);
+      box(.03, .14, .6, dark, L / 2 + .02, y0 + P.H * .4, 0);
+      if (P.sp) box(.25, .04, W * .7, body, -L / 2 + .15, top + .12, 0);
+      return g;
+    }
+
+    function buildTruck3D(hex, brk) {
+      const g = new THREE.Group(), E = getEnv();
+      const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .6 }, o || {}));
+      const bm = M(hex, { roughness: .55 }), dk = M(0x15181d, { roughness: .8 }), chr = M(0xcbd5e1, { metalness: 1, roughness: .2, envMap: E }), cab = M(0xc81e1e, { metalness: .4, roughness: .3, envMap: E }), gl = M(0x04080f, { metalness: .9, roughness: .1, envMap: E });
+      const tl = new THREE.MeshBasicMaterial({ color: brk ? 0xff2a2a : 0x9b1212 }), am = new THREE.MeshBasicMaterial({ color: 0xd97706 }), wh = new THREE.MeshBasicMaterial({ color: 0xf8fafc }), rd = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+      const bx = (w, h, d, m, x, y, z) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, z); g.add(me); return me; };
+      if (hex === '#9ca3af') {
+        const tk = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 8.2, 28), M(0xcbd5e1, { metalness: .9, roughness: .25, envMap: E })); tk.rotation.z = Math.PI / 2; tk.position.set(-1.6, 2.3, 0); g.add(tk);
+        bx(.05, .18, 2.3, rd, -5.74, 2.3, 0); bx(8.3, .12, 2.4, dk, -1.6, .98, 0);
+      } else { bx(8.2, 2.9, 2.55, bm, -1.6, 2.45, 0); bx(8.3, .12, 2.6, dk, -1.6, .98, 0); }
+      bx(.04, 2.7, .05, dk, -5.71, 2.45, 0); for (let i = 0; i < 8; i++) bx(.05, .12, .3, i % 2 ? rd : wh, -5.72, 1.2, -1.05 + i * .3);
+      bx(.12, .2, 2.3, dk, -5.8, .8, 0);
+      [-1, 1].forEach(s => { bx(.06, .3, .2, tl, -5.74, 1.5, s * 1.1); bx(.06, .14, .2, am, -5.74, 1.78, s * 1.1); bx(.04, .5, .4, dk, -5.5, .62, s * 1.0); });
+      bx(.03, .2, .5, wh, -5.78, 1.1, 0);
+      const wheel = (x, z) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, .3, 20), M(0x0a0a0a, { roughness: .9 })); t.rotation.x = Math.PI / 2; t.position.set(x, .5, z); g.add(t); const r = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .32, 14), chr); r.rotation.x = Math.PI / 2; r.position.set(x, .5, z); g.add(r); };
+      [-4.5, -3.6, -2.7].forEach(x => [-1, 1].forEach(s => { wheel(x, s * 1.0); wheel(x, s * .66); }));
+      bx(1.9, 2.4, 2.4, cab, 3.55, 2.35, 0); bx(.05, .95, 2.1, gl, 4.52, 2.95, 0); bx(.05, .5, 2.0, dk, 4.52, 1.75, 0); bx(.1, .22, 2.3, dk, 4.58, 1.1, 0);
+      [-1, 1].forEach(s => bx(.06, .2, .4, new THREE.MeshBasicMaterial({ color: 0xfff6cf }), 4.55, 1.9, s * .85));
+      bx(1.6, 1.0, 2.35, cab, 3.0, 3.85, 0);
+      [4.0, 2.0].forEach(x => [-1, 1].forEach(s => wheel(x, s * 1.05)));
+      return g;
+    }
+
+    function buildVan3D(hex, brk) {
+      const g = new THREE.Group(), E = getEnv();
+      const M = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .5 }, o || {}));
+      const bm = new THREE.MeshPhysicalMaterial({ color: hex, metalness: .3, roughness: .4, clearcoat: .8, envMap: E }), dk = M(0x15181d, { roughness: .8 }), gl = M(0x04080f, { metalness: .9, roughness: .1, envMap: E }), chr = M(0xcbd5e1, { metalness: 1, roughness: .2, envMap: E });
+      const tl = new THREE.MeshBasicMaterial({ color: brk ? 0xff2a2a : 0x9b1212 }), hl = new THREE.MeshBasicMaterial({ color: 0xfff6cf }), wh = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+      const bx = (w, h, d, m, x, y, z, rz) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); me.position.set(x, y, z); if (rz) me.rotation.z = rz; g.add(me); return me; };
+      const sh = new THREE.Shape(); [[-3, .4], [-3, 2.55], [1.5, 2.55], [2.3, 1.9], [3, 1.5], [3, .4]].forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1]));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 1.9, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 2 }); geo.translate(0, 0, -.95); g.add(new THREE.Mesh(geo, bm));
+      [-1, 1].forEach(s => {
+        bx(.04, .55, .7, gl, -3.06, 2.0, s * .45); bx(3.2, .6, .03, gl, -.2, 1.95, s * 1.01); bx(.05, .3, .14, tl, -3.06, 1.1, s * .95); bx(.05, .14, .36, hl, 3.04, 1.1, s * .7);
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .26, 20), M(0x0a0a0a, { roughness: .9 })); t.rotation.x = Math.PI / 2;
+        [1.9, -1.6].forEach(x => { const w = t.clone(); w.position.set(x, .38, s * .9); g.add(w); const r = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .28, 12), chr); r.rotation.x = Math.PI / 2; r.position.set(x, .38, s * .9); g.add(r); });
+      });
+      bx(.04, 1.9, .03, dk, -3.07, 1.5, 0); bx(.15, .25, 1.95, dk, -3.07, .5, 0); bx(.15, .25, 1.95, dk, 3.07, .5, 0);
+      bx(1.03, .04, 1.7, gl, 1.9, 2.22, 0, -.68); bx(.04, .3, 1.1, dk, 3.04, 1.0, 0); bx(.03, .2, .5, wh, -3.12, .55, 0);
+      return g;
+    }
+
+    let SPRYAW = 0;
+    function carSprite(kind, hex, brk, yb) {
+      yb = yb | 0;
+      const kk = kind + hex + (brk ? 1 : 0) + '|' + yb;
+      if (SPR[kk]) return SPR[kk];
+      const pk = kind + hex + (brk ? 1 : 0);
+      delete SPR[pk]; SPRYAW = yb;
+      const cv = carSpriteY(kind, hex, brk);
+      delete SPR[pk];
+      return (SPR[kk] = cv);
+    }
+
+    function carSpriteY(kind, hex, brk) {
+      const k = kind + hex + (brk ? 1 : 0);
+      if (SPR[k]) return SPR[k];
+      const big = kind === 'truck' || kind === 'van'; const ya = SPRYAW === 99 ? Math.PI : SPRYAW * 0.105, cy = Math.cos(ya), sy = Math.sin(ya);
+      const car = kind === 'truck' ? buildTruck3D(hex, brk) : kind === 'van' ? buildVan3D(hex, brk) : buildCar3D(kind, hex, brk);
+      if (big) { sprCam.fov = 22; sprCam.position.set((kind === 'truck' ? -21 : -17) * cy, kind === 'truck' ? 8 : 6.5, -(kind === 'truck' ? 21 : 17) * sy); sprCam.lookAt(0, kind === 'truck' ? 1.7 : 1.2, 0); }
+      else { sprCam.fov = 18; sprCam.position.set(-11.5 * cy, 4.8, -11.5 * sy); sprCam.lookAt(0, .55, 0); }
+      sprCam.updateProjectionMatrix();
+      sprScene.add(car); sprR.render(sprScene, sprCam); sprScene.remove(car);
+      const cv = document.createElement('canvas'); cv.width = 260; cv.height = 170;
+      const x = cv.getContext('2d'); x.drawImage(sprR.domElement, 0, 0);
+      const d = x.getImageData(0, 0, 260, 170).data; let x0 = 260, y0 = 170, x1 = 0, y1 = 0;
+      for (let j = 0; j < 170; j++) for (let i = 0; i < 260; i++) if (d[(j * 260 + i) * 4 + 3] > 20) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+      cv.bb = [x0, y0, x1, y1];
+      return (SPR[k] = cv);
+    }
+
+    function carSpriteOld(kind, hex, brk) {
+      const k = kind + hex + (brk ? 1 : 0);
+      if (SPR[k]) return SPR[k];
+      const car = buildCar3D(kind, hex, brk); sprScene.add(car); sprR.render(sprScene, sprCam); sprScene.remove(car);
+      const cv = document.createElement('canvas'); cv.width = 260; cv.height = 170; cv.getContext('2d').drawImage(sprR.domElement, 0, 0);
+      return (SPR[k] = cv);
+    }
+
+    function renderShow(kind, hex) {
+      if (SHOW.key !== kind + hex) {
+        if (SHOW.car) SHOW.root.remove(SHOW.car);
+        SHOW.car = buildCar3D(kind, hex, false); SHOW.car.position.y = .08; SHOW.root.add(SHOW.car); SHOW.key = kind + hex;
+      }
+      SHOW.root.rotation.y = performance.now() / 2600;
+      showR.render(showScene, showCam);
+    }
+
+    function renderPrototypeCar(c, x, y, sc, col, kind, tilt, braking, night, front) {
+      if (!ensure3D()) return renderPrototypeCar2D(c, x, y, sc, col, kind, tilt, braking, night, front);
+      const sp = carSprite(kind, col.main, braking, window.YAWB || 0); window.YAWB = 0;
+      c.save(); c.translate(x, y); c.rotate(tilt); c.scale(sc, sc);
+      if (night) {
+        const g = c.createLinearGradient(0, -30, 0, -155); g.addColorStop(0, 'rgba(254,249,195,.34)'); g.addColorStop(1, 'rgba(254,249,195,0)');
+        c.fillStyle = g; c.beginPath(); c.moveTo(-26, -30); c.lineTo(-64, -155); c.lineTo(64, -155); c.lineTo(26, -30); c.closePath(); c.fill();
+      }
+      c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(0, 3, 50, 8, 0, 0, 7); c.fill();
+      const bb = sp.bb, kk = ((CP3[kind] || CP3.priora).W * 52) / Math.max(10, bb[2] - bb[0]);
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(sp, -(bb[0] + bb[2]) / 2 * kk, 4 - bb[3] * kk, 260 * kk, 170 * kk);
+      c.restore();
+    }
+
+    function renderPrototypeCar2D(c, x, y, sc, col, kind, tilt, braking, night, front) {
+      const P = CAR_PROF[kind] || CAR_PROF.priora, hw = P.w / 2, bt = -(10 + P.bh), rt = bt - P.ch, cwid = hw * P.cw;
+      let g;
+      c.save(); c.translate(x, y); c.rotate(tilt); c.scale(sc, sc);
+      if (night) {
+        g = c.createLinearGradient(0, -30, 0, -155); g.addColorStop(0, 'rgba(254,249,195,0.34)'); g.addColorStop(1, 'rgba(254,249,195,0)');
+        c.fillStyle = g; c.beginPath(); c.moveTo(-26, -30); c.lineTo(-64, -155); c.lineTo(64, -155); c.lineTo(26, -30); c.closePath(); c.fill();
+      }
+      c.fillStyle = 'rgba(0,0,0,.5)'; c.beginPath(); c.ellipse(0, 2, hw + 6, 8, 0, 0, 7); c.fill();
+      [-1, 1].forEach(s => {
+        g = c.createLinearGradient(0, -17, 0, 4); g.addColorStop(0, '#1f2937'); g.addColorStop(1, '#020617');
+        c.fillStyle = g; roundRectPath(c, s * (hw - 6) - 8, -17, 16, 21, 4); c.fill();
+      });
+      g = c.createLinearGradient(0, -14, 0, -2); g.addColorStop(0, col.dark); g.addColorStop(1, '#020617');
+      c.fillStyle = g; roundRectPath(c, -hw + 2, -14, P.w - 4, 12, 5); c.fill();
+      g = c.createLinearGradient(0, bt, 0, -10); g.addColorStop(0, shade(col.main, .35)); g.addColorStop(.35, col.main); g.addColorStop(1, col.dark);
+      c.fillStyle = g; roundRectPath(c, -hw, bt, P.w, P.bh, 8); c.fill();
+      g = c.createLinearGradient(-hw, 0, hw, 0);
+      g.addColorStop(0, 'rgba(0,0,0,.38)'); g.addColorStop(.2, 'rgba(0,0,0,0)'); g.addColorStop(.8, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.38)');
+      c.fillStyle = g; roundRectPath(c, -hw, bt, P.w, P.bh, 8); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-hw + 6, bt + 3); c.lineTo(hw - 6, bt + 3); c.stroke();
+      c.fillStyle = col.main; [-1, 1].forEach(s => { c.beginPath(); c.ellipse(s * (hw + 2), bt + 3, 4, 3, 0, 0, 7); c.fill(); });
+      c.fillStyle = shade(col.main, -.2); c.beginPath(); c.moveTo(-cwid - 2, bt + 1); c.lineTo(-cwid + P.tp * hw, rt - 1); c.lineTo(cwid - P.tp * hw, rt - 1); c.lineTo(cwid + 2, bt + 1); c.closePath(); c.fill();
+      g = c.createLinearGradient(0, rt, 0, bt); g.addColorStop(0, '#475569'); g.addColorStop(1, '#020617'); c.fillStyle = g;
+      c.beginPath(); c.moveTo(-cwid + 3, bt); c.lineTo(-cwid + P.tp * hw + 3, rt + 3); c.lineTo(cwid - P.tp * hw - 3, rt + 3); c.lineTo(cwid - 3, bt); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.22)'; c.beginPath(); c.moveTo(-cwid * .5, bt); c.lineTo(-cwid * .15, rt + 3); c.lineTo(cwid * .05, rt + 3); c.lineTo(-cwid * .3, bt); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-hw + 4, bt + P.bh * .5); c.lineTo(hw - 4, bt + P.bh * .5); c.stroke();
+      if (P.sp) { c.fillStyle = col.dark; c.fillRect(-hw + 8, bt - 2, P.w - 16, 3); }
+      const ty = bt + P.bh * .5 - 9;
+      c.save(); if (braking) { c.shadowColor = '#ff2020'; c.shadowBlur = 14; }
+      g = c.createLinearGradient(0, ty, 0, ty + 9); g.addColorStop(0, braking ? '#ff6b6b' : '#ef4444'); g.addColorStop(1, braking ? '#ff1e1e' : '#7f1d1d'); c.fillStyle = g;
+      if (P.tail === 'bar') { roundRectPath(c, -hw + 4, ty + 1, P.w - 8, 5, 2); c.fill(); }
+      else if (P.tail === 'grille') { c.fillRect(-hw + 4, ty - 1, P.w - 8, 10); c.fillStyle = '#050505'; for (let i = 0; i < 4; i++) c.fillRect(-hw + 4, ty + i * 2.5, P.w - 8, 1); }
+      else { [-1, 1].forEach(s => { roundRectPath(c, s > 0 ? hw - 24 : -hw + 4, ty, 20, 9, P.tail === 'drop' ? 4 : 1.5); c.fill(); }); }
+      c.restore();
+      c.fillStyle = '#f8fafc'; roundRectPath(c, -11, bt + P.bh - 10, 22, 7, 1.5); c.fill();
+      c.fillStyle = '#1e293b'; c.font = '700 5px system-ui'; c.textAlign = 'center'; c.fillText('KG 07 CIS', 0, bt + P.bh - 5);
+      for (let i = 0; i < (P.ex || 0); i++) {
+        const ex = P.ex === 4 ? [-34, -27, 27, 34][i] : [-26, 26][i];
+        c.fillStyle = '#e2e8f0'; c.beginPath(); c.ellipse(ex, -5, 3, 2.2, 0, 0, 7); c.fill();
+        c.fillStyle = '#020617'; c.beginPath(); c.ellipse(ex, -5, 1.8, 1.2, 0, 0, 7); c.fill();
+      }
+      c.restore();
+    }
+
+    function renderPrototypeCarOld(c, x, y, sc, col, kind, tilt, braking, night, showFrontDetails) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(tilt);
+      c.scale(sc, sc);
+
+      if (night) {
+        const g = c.createLinearGradient(0, -30, 0, -155);
+        g.addColorStop(0, 'rgba(254,249,195,0.34)');
+        g.addColorStop(1, 'rgba(254,249,195,0)');
+        c.fillStyle = g;
+        c.beginPath();
+        c.moveTo(-26, -30); c.lineTo(-64, -155); c.lineTo(64, -155); c.lineTo(26, -30);
+        c.closePath();
+        c.fill();
+      }
+
+      // Shadow
+      c.fillStyle = 'rgba(0,0,0,0.52)';
+      roundRectPath(c, -45, -7, 90, 20, 8);
+      c.fill();
+
+      // Tires
+      c.fillStyle = '#070b14';
+      c.fillRect(-43, -10, 14, 18);
+      c.fillRect(29, -10, 14, 18);
+
+      // Side mirrors
+      c.fillStyle = col.main;
+      c.fillRect(-44, -44, 7, 5);
+      c.fillRect(37, -44, 7, 5);
+
+      // Distinct prototype silhouettes & details
+      if (kind === 'vaz2107') {
+        // Boxy classic Soviet VAZ-2107 silhouette with chrome bumpers & vertical grille
+        c.fillStyle = '#1e293b';
+        c.fillRect(-39, -22, 78, 8); // black/chrome bumper
+        c.fillStyle = col.main;
+        c.fillRect(-38, -42, 76, 22);
+        c.fillStyle = '#0f172a';
+        c.fillRect(-28, -60, 56, 18); // upright boxy cabin
+        c.strokeStyle = '#cbd5e1';
+        c.lineWidth = 1.5;
+        c.strokeRect(-28, -60, 56, 18);
+        // Classic rectangular taillights
+        c.fillStyle = braking ? '#ff2424' : '#dc2626';
+        c.fillRect(-35, -34, 18, 8);
+        c.fillRect(17, -34, 18, 8);
+        if (showFrontDetails) {
+          c.fillStyle = '#e2e8f0';
+          c.fillRect(-13, -36, 26, 11); // chrome grille
+        }
+      } else if (kind === 'priora') {
+        // Sleeker lowered Lada Priora with dark tint & teardrop rear lights
+        c.fillStyle = col.dark;
+        roundRectPath(c, -39, -28, 78, 22, 7); c.fill();
+        c.fillStyle = col.main;
+        roundRectPath(c, -37, -38, 74, 22, 7); c.fill();
+        c.fillStyle = '#020617'; // deep bunker tint
+        c.beginPath();
+        c.moveTo(-29, -37); c.lineTo(-21, -56); c.lineTo(21, -56); c.lineTo(29, -37);
+        c.closePath(); c.fill();
+        c.fillStyle = braking ? '#ff2424' : '#e11d48';
+        roundRectPath(c, -34, -30, 17, 7, 3); c.fill();
+        roundRectPath(c, 17, -30, 17, 7, 3); c.fill();
+      } else if (kind === 'camry35') {
+        // Wide aggressive Toyota Camry 3.5 V6 with dual exhaust & boomerang lamps
+        c.fillStyle = col.dark;
+        roundRectPath(c, -43, -30, 86, 25, 8); c.fill();
+        c.fillStyle = col.main;
+        roundRectPath(c, -41, -40, 82, 24, 8); c.fill();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(-32, -39); c.lineTo(-22, -57); c.lineTo(22, -57); c.lineTo(32, -39);
+        c.closePath(); c.fill();
+        // Dual exhaust tips
+        c.fillStyle = '#cbd5e1';
+        c.fillRect(-31, -11, 8, 4);
+        c.fillRect(23, -11, 8, 4);
+        c.fillStyle = braking ? '#ff2424' : '#dc2626';
+        roundRectPath(c, -38, -31, 21, 6, 2); c.fill();
+        roundRectPath(c, 17, -31, 21, 6, 2); c.fill();
+      } else if (kind === 'audiA4') {
+        // Audi A4 Quattro with sharp LED DRL strips & lip spoiler
+        c.fillStyle = col.dark;
+        roundRectPath(c, -41, -30, 82, 24, 7); c.fill();
+        c.fillStyle = col.main;
+        roundRectPath(c, -39, -40, 78, 24, 7); c.fill();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(-30, -39); c.lineTo(-21, -57); c.lineTo(21, -57); c.lineTo(30, -39);
+        c.closePath(); c.fill();
+        c.fillStyle = col.dark;
+        c.fillRect(-35, -42, 70, 3); // lip spoiler
+        c.fillStyle = braking ? '#ff2424' : '#ef4444';
+        c.fillRect(-36, -31, 20, 5);
+        c.fillRect(16, -31, 20, 5);
+      } else if (kind === 'bmwE60') {
+        // BMW E60 5-Series with signature angel-eye / eagle-eye brow & twin kidneys
+        c.fillStyle = col.dark;
+        roundRectPath(c, -42, -31, 84, 25, 8); c.fill();
+        c.fillStyle = col.main;
+        roundRectPath(c, -40, -41, 80, 24, 7); c.fill();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(-31, -40); c.lineTo(-22, -58); c.lineTo(22, -58); c.lineTo(31, -40);
+        c.closePath(); c.fill();
+        c.fillStyle = braking ? '#ff2424' : '#dc2626';
+        roundRectPath(c, -37, -32, 20, 7, 3); c.fill();
+        roundRectPath(c, 17, -32, 20, 7, 3); c.fill();
+        if (showFrontDetails) {
+          c.fillStyle = '#070b14';
+          c.fillRect(-11, -35, 9, 8);
+          c.fillRect(2, -35, 9, 8);
+        }
+      } else if (kind === 'testarossa') {
+        // Ferrari Testarossa: wide low-slung wedge body, iconic side strakes, V12 glass deck, black rear louver & quad exhaust
+        // Extra-wide rear haunches & low diffuser
+        c.fillStyle = '#070b14';
+        roundRectPath(c, -48, -24, 96, 18, 5);
+        c.fill();
+
+        // Quad exhaust pipes (2 left, 2 right)
+        c.fillStyle = '#e2e8f0';
+        [-38, -31, 26, 33].forEach(ex => c.fillRect(ex, -10, 5, 4));
+
+        // Wide wedge rear bodywork
+        c.fillStyle = col.dark;
+        roundRectPath(c, -47, -31, 94, 21, 6);
+        c.fill();
+        c.fillStyle = col.main;
+        roundRectPath(c, -45, -40, 90, 22, 6);
+        c.fill();
+
+        // Iconic Testarossa side strakes ("cheese grater" air intake fins)
+        c.fillStyle = '#070b14';
+        for (let sy = -36; sy <= -26; sy += 4) {
+          c.fillRect(-47, sy, 8, 2);
+          c.fillRect(39, sy, 8, 2);
+        }
+
+        // Low-slung cabin & red V12 engine cover under glass
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(-31, -39);
+        c.lineTo(-22, -55);
+        c.lineTo(22, -55);
+        c.lineTo(31, -39);
+        c.closePath();
+        c.fill();
+
+        // Red Ferrari V12 valve covers visible through rear deck
+        c.fillStyle = '#ef4444';
+        c.fillRect(-11, -46, 9, 10);
+        c.fillRect(2, -46, 9, 10);
+        c.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+        c.lineWidth = 1.2;
+        c.strokeRect(-14, -47, 28, 12);
+
+        // Signature full-width black slatted taillight grille
+        c.fillStyle = '#090d16';
+        c.fillRect(-42, -33, 84, 9);
+        c.fillStyle = braking ? '#ff1e1e' : '#dc2626';
+        c.fillRect(-40, -31, 24, 5);
+        c.fillRect(16, -31, 24, 5);
+        // Black horizontal louver bars over taillights
+        c.fillStyle = '#090d16';
+        c.fillRect(-41, -29, 82, 1.5);
+
+        // Gold Prancing Horse badge center
+        c.fillStyle = '#fbbf24';
+        c.fillRect(-2, -31, 4, 5);
+
+        if (showFrontDetails) {
+          // Pop-up headlight seams & Cavallino grille
+          c.strokeStyle = '#070b14';
+          c.lineWidth = 1.5;
+          c.strokeRect(-38, -37, 13, 8);
+          c.strokeRect(25, -37, 13, 8);
+        }
+      } else {
+        // Mercedes S-Class W221 long-wheelbase executive flagship with chrome trim
+        c.fillStyle = col.dark;
+        roundRectPath(c, -44, -32, 88, 27, 9); c.fill();
+        c.fillStyle = col.main;
+        roundRectPath(c, -42, -42, 84, 26, 8); c.fill();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(-33, -41); c.lineTo(-23, -60); c.lineTo(23, -60); c.lineTo(33, -41);
+        c.closePath(); c.fill();
+        // Signature S-Class chrome trunk strip
+        c.fillStyle = '#e2e8f0';
+        c.fillRect(-26, -33, 52, 2.5);
+        c.fillStyle = braking ? '#ff2424' : '#dc2626';
+        roundRectPath(c, -39, -32, 20, 8, 3); c.fill();
+        roundRectPath(c, 19, -32, 20, 8, 3); c.fill();
+      }
+
+      // CIS License plate
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-10, -21, 20, 6);
+      c.restore();
+    }
+
+    function roundRectPath(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    /* =========================================================================
+       8. MAIN ANIMATION LOOP & STARTUP
+       ========================================================================= */
+    let prevTime = 0;
+    function loop(now) {
+      if (!prevTime) prevTime = now;
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+
+      if (activeWindow === 'race') {
+        updateRace(dt);
+        renderRaceCanvas();
+      } else if (activeWindow === 'map') {
+        drawMapCanvas(dt);
+      } else if (activeWindow === 'menu') {
+        drawMainMenuShowroom(dt);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('load', () => {
+      loadSaveData();
+      fitCanvas();
+      selectedStageIdx = Math.min(STAGES.length - 1, Math.max(0, save.unlockedStage - 1));
+      openWindow('menu');
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>
